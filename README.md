@@ -1,5 +1,7 @@
 # The House of the Dead EX Windows Local Builder
 
+For the x86-64 Linux Arcade preview, see [native Linux setup](LINUX.md).
+
 ## Gamepad
 
 Choose **Gamepad (P1 + P2)** in **Settings → Input Devices** and save. The first controller is assigned to P1 and the second to P2. Either stick aims. **RT / A** shoots, **X / LB** reloads, **LT / B** presses the pedal and **Menu / Start** joins. Click the left stick to insert a credit. **View / Back** opens the pause menu, where the D-pad navigates and **A** selects.

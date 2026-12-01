@@ -21,6 +21,10 @@
 #include "glsl_compat.h"
 #include "stereo.h"
 
+#if defined(__linux__) && !defined(__ANDROID__)
+#define LINDBERGH_DESKTOP_LINUX 1
+#endif
+
 int g_gl_trace;
 int g_list_log;
 int g_gl_errcheck;
@@ -320,16 +324,29 @@ static int relink_with_missing_varyings(GLuint p, const char *log)
     GLint vlen = 0, flen = 0;
     glGetShaderiv(vs, GL_SHADER_SOURCE_LENGTH, &vlen);
     glGetShaderiv(fs, GL_SHADER_SOURCE_LENGTH, &flen);
+    if (vlen <= 0 || flen <= 0) return 0;
     char *vsrc = malloc((size_t)vlen + 1), *fsrc = malloc((size_t)flen + 1);
+    if (!vsrc || !fsrc) { free(vsrc); free(fsrc); return 0; }
     glGetShaderSource(vs, vlen + 1, NULL, vsrc);
     glGetShaderSource(fs, flen + 1, NULL, fsrc);
 
     char decl[4096] = "", init[4096] = "";
     const char *at = log;
-    while ((at = strstr(at, "Input of fragment shader '")) != NULL) {
-        at += strlen("Input of fragment shader '");
-        const char *end = strchr(at, '\'');
-        if (!end || end - at > 120) break;
+    const char apple_prefix[] = "Input of fragment shader '";
+    const char mesa_prefix[] = "fragment shader varying ";
+    const char mesa_suffix[] = " not written by vertex shader";
+    while (*at) {
+        const char *apple = strstr(at, apple_prefix), *mesa = strstr(at, mesa_prefix);
+        const int use_mesa = mesa && (!apple || mesa < apple);
+        if (!apple && !mesa) break;
+        at = use_mesa ? mesa + sizeof mesa_prefix - 1 : apple + sizeof apple_prefix - 1;
+        size_t length = strspn(at, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_");
+        const char *end = at + length;
+        if (!length || length > 120 ||
+            (use_mesa ? strncmp(end, mesa_suffix, sizeof mesa_suffix - 1) != 0 : *end != '\'')) {
+            at = end;
+            continue;
+        }
         char name[128];
         snprintf(name, sizeof name, "%.*s", (int)(end - at), at);
         /* the type, from the fragment shader's own declaration */
@@ -343,7 +360,7 @@ static int relink_with_missing_varyings(GLuint p, const char *log)
                 strcmp(kw, "varying") == 0 && strcmp(nm, name) == 0) { snprintf(type, sizeof type, "%s", ty); break; }
             f += strlen(name);
         }
-        if (strlen(decl) + 200 < sizeof decl) {
+        if (strlen(decl) + 200 < sizeof decl && strlen(init) + 200 < sizeof init) {
             char line[256];
             if (!strstr(vsrc, name)) {          /* declared already, just not written */
                 snprintf(line, sizeof line, "varying %s %s;\n", type, name);
@@ -362,6 +379,7 @@ static int relink_with_missing_varyings(GLuint p, const char *log)
     if (*init && brace) {
         size_t out_n = strlen(vsrc) + strlen(decl) + strlen(init) + 8;
         char *out = malloc(out_n);
+        if (!out) { free(vsrc); free(fsrc); return 0; }
         size_t a = (size_t)(mainp - vsrc), b = (size_t)(brace + 1 - vsrc);
         snprintf(out, out_n, "%.*s%s%.*s%s%s", (int)a, vsrc, decl, (int)(b - a), mainp, init, brace + 1);
         const GLchar *one = out;
@@ -394,11 +412,13 @@ static void h_glLinkProgramARB(CPU *c)
     glLinkProgram(p);
     GLint ok = 0;
     glGetProgramiv(p, GL_LINK_STATUS, &ok);
-    if (!ok) {
+    char previous[4096] = "";
+    for (unsigned attempt = 0; !ok && attempt < 8; ++attempt) {
         char log[4096] = "";
         glGetProgramInfoLog(p, sizeof log, NULL, log);
-        if (strstr(log, "not written by vertex shader") && relink_with_missing_varyings(p, log))
-            ok = 1;
+        if (!strstr(log, "not written by vertex shader") || !strcmp(log, previous)) break;
+        strcpy(previous, log);
+        ok = relink_with_missing_varyings(p, log);
     }
     if (!ok) {
         char log[2048] = "";
@@ -693,6 +713,9 @@ static void nv_params(GLenum target, GLuint index, GLuint n, const float *v)
     for (GLuint i = 0; v && i < n; i++) {
         arb_env(target, index + i, v + 4 * i);
 #if !defined(LINDBERGH_GL4ES) && !defined(LINDBERGH_VULKAN)
+#ifdef LINDBERGH_DESKTOP_LINUX
+        if (!arb_active())
+#endif
         glProgramEnvParameter4fvARB(target, index + i, v + 4 * i);
 #endif
     }
@@ -710,8 +733,14 @@ static void params_set(GLenum target, GLuint index, GLuint n, const float *v, in
     for (GLuint i = 0; v && i < n; i++) {
         if (local) arb_local(target, index + i, v + 4 * i); else arb_env(target, index + i, v + 4 * i);
 #if !defined(LINDBERGH_GL4ES) && !defined(LINDBERGH_VULKAN)
-        if (local) glProgramLocalParameter4fvARB(target, index + i, v + 4 * i);
-        else glProgramEnvParameter4fvARB(target, index + i, v + 4 * i);
+#ifdef LINDBERGH_DESKTOP_LINUX
+        if (!arb_active()) {
+#endif
+            if (local) glProgramLocalParameter4fvARB(target, index + i, v + 4 * i);
+            else glProgramEnvParameter4fvARB(target, index + i, v + 4 * i);
+#ifdef LINDBERGH_DESKTOP_LINUX
+        }
+#endif
 #endif
     }
 }
@@ -776,11 +805,10 @@ static void h_glIsEnabled(CPU *c)
 static void h_glPushAttrib(CPU *c) { arb_push_attrib(A32(0)); glPushAttrib(A32(0)); }
 static void h_glPopAttrib(CPU *c)  { arb_pop_attrib(); glPopAttrib(); }
 
-#if defined(LINDBERGH_GL4ES) || defined(LINDBERGH_VULKAN)
-/* GLES and the Vulkan host have no assembly programs. Every one is
- * translated to GLSL here (arbprog.c), so the driver never sees them: it is
- * told nothing, and the game's checks are answered as a desktop driver that
- * took them would. */
+#if defined(LINDBERGH_GL4ES) || defined(LINDBERGH_VULKAN) || defined(LINDBERGH_DESKTOP_LINUX)
+/* The translator owns assembly programs on GLES and Vulkan. It also owns
+ * them on desktop Linux when enabled: Mesa's ARB parser rejects NVIDIA
+ * extensions even when arbprog.c can run the program through GLSL. */
 static void es_glProgramStringARB(CPU *c) { arb_set_source(A32(0), (const char *)APTR(3), AI32(2)); }
 static void es_glBindProgramARB(CPU *c)  { arb_bind(A32(0), A32(1)); }
 static void es_glDeleteProgramsARB(CPU *c)
@@ -788,6 +816,9 @@ static void es_glDeleteProgramsARB(CPU *c)
     GLsizei n = AI32(0);
     const GLuint *ids = (const GLuint *)APTR(1);
     for (GLsizei i = 0; ids && i < n; i++) arb_delete(0, ids[i]);
+#if defined(LINDBERGH_DESKTOP_LINUX) && !defined(LINDBERGH_VULKAN)
+    glDeleteProgramsARB(n, ids);
+#endif
 }
 static void es_glProgramEnvParameter4fvARB(CPU *c)
 {
@@ -961,7 +992,10 @@ void hle_register_gl(void)
     hle_bind("gluOrtho2D", h_gluOrtho2D); gl_bind_named("gluOrtho2D", h_gluOrtho2D);
     hle_bind("gluPerspective", h_gluPerspective); gl_bind_named("gluPerspective", h_gluPerspective);
     hle_bind("gluErrorString", h_gluErrorString); gl_bind_named("gluErrorString", h_gluErrorString);
-#if defined(LINDBERGH_GL4ES) || defined(LINDBERGH_VULKAN)
+#if defined(LINDBERGH_GL4ES) || defined(LINDBERGH_VULKAN) || defined(LINDBERGH_DESKTOP_LINUX)
+#if defined(LINDBERGH_DESKTOP_LINUX) && !defined(LINDBERGH_VULKAN)
+    if (arb_active()) {
+#endif
 #define ES_BIND(name, fn) do { hle_bind(name, fn); gl_bind_named(name, fn); } while (0)
     ES_BIND("glProgramStringARB", es_glProgramStringARB);
     ES_BIND("glBindProgramARB", es_glBindProgramARB);
@@ -972,6 +1006,9 @@ void hle_register_gl(void)
     ES_BIND("glGetProgramivARB", es_glGetProgramivARB);
     ES_BIND("glGetIntegerv", es_glGetIntegerv);
 #undef ES_BIND
+#if defined(LINDBERGH_DESKTOP_LINUX) && !defined(LINDBERGH_VULKAN)
+    }
+#endif
 #endif
     stereo_init();
 }

@@ -21,6 +21,8 @@ endif()
 # game per build tree: each is the app's libmain.so).
 
 set(LINDBERGH_GAMES "" CACHE STRING "games to build (empty: every one with lifted code)")
+set(LINDBERGH_GENERATED_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/games" CACHE PATH
+    "Directory containing each game's generated code")
 
 # Native Vulkan by default on macOS and Android/Quest; -DLINDBERGH_RENDERER=OPENGL
 # builds the OpenGL renderer. (lindberghrecomp keeps the same default when built
@@ -37,7 +39,7 @@ add_subdirectory(lindberghrecomp)
 
 function(lindbergh_game id)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/games/${id}/src")
-    set(gen "${CMAKE_CURRENT_SOURCE_DIR}/games/${id}/generated")
+    set(gen "${LINDBERGH_GENERATED_ROOT}/${id}/generated")
     file(GLOB lifted "${gen}/recomp_funcs_*.c")
     if(NOT lifted OR NOT EXISTS "${gen}/recomp_imports.h")
         message(STATUS "${id}: no lifted code in ${gen} yet, not built. See the README.")
@@ -93,6 +95,10 @@ function(lindbergh_game id)
         set_source_files_properties(${lifted} PROPERTIES COMPILE_OPTIONS "-O1")
         # Special's CRI/MMX decoder unit; shared SSE2 helpers avoid scalar lane loops.
         set_source_files_properties("${gen}/recomp_funcs_0087.c" PROPERTIES COMPILE_OPTIONS "-O2" COMPILE_DEFINITIONS RECOMP_MMX_SSE2)
+    endif()
+    if(id STREQUAL "hotdex" AND LINDBERGH_LINUX AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(${id} PRIVATE "$<$<CONFIG:Release>:-O2>")
+        set_property(SOURCE ${lifted} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-O1>")
     endif()
     lindbergh_runtime(${id} "${gen}")
     if(ANDROID AND LINDBERGH_VULKAN_OFFSCREEN)

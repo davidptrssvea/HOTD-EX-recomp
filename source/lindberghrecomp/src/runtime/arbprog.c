@@ -49,6 +49,10 @@ extern int gl4es_mv_trace;
 #define GL_CURRENT_MATRIX_ARB 0x8641
 #endif
 
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(LINDBERGH_VULKAN)
+#define ARB_DESKTOP_LINUX 1
+#endif
+
 #define MAX_IDS   4096
 #define MAX_ENV   256
 /* NV_vertex_program3 programs address far more than ARB's 96 locals: VT3's
@@ -256,6 +260,28 @@ static int binding_expr(Tr *t, const char *b, char *out, size_t n)
         if (lo != hi) return fail(t, "matrix used as a single vector: %s", b);
         snprintf(out, n, "%s[%d]", arr, lo); return 1;
     }
+#ifdef ARB_DESKTOP_LINUX
+    static const struct { const char *state; const char *glsl; } lighting[] = {
+        {"state.material.front.diffuse", "gl_FrontMaterial.diffuse"},
+        {"state.material.front.specular", "gl_FrontMaterial.specular"},
+        {"state.material.front.shininess", "vec4(gl_FrontMaterial.shininess, 0.0, 0.0, 1.0)"},
+        {"state.lightmodel.front.scenecolor", "gl_FrontLightModelProduct.sceneColor"},
+    };
+    for (size_t j = 0; j < sizeof lighting / sizeof lighting[0]; j++) {
+        if (strcmp(b, lighting[j].state) == 0) {
+            snprintf(out, n, "%s", lighting[j].glsl);
+            return 1;
+        }
+    }
+    int field_offset = 0;
+    if (sscanf(b, "state.light[%d].%n", &i, &field_offset) == 1 && field_offset && i >= 0 && i < 8) {
+        const char *field = b + field_offset;
+        if (strcmp(field, "diffuse") == 0 || strcmp(field, "position") == 0 || strcmp(field, "specular") == 0) {
+            snprintf(out, n, "gl_LightSource[%d].%s", i, field);
+            return 1;
+        }
+    }
+#endif
     if (!strcmp(b, "state.fog.color")) { snprintf(out, n, "gl_Fog.color"); return 1; }
     if (!strcmp(b, "state.fog.params")) {
         snprintf(out, n, "vec4(gl_Fog.density, gl_Fog.start, gl_Fog.end, gl_Fog.scale)"); return 1;
@@ -687,8 +713,10 @@ static int dst_parse(Tr *t, const char *d_in, Dst *d)
     return 1;
 }
 
-static void cond_test(const char *cond, const char *csw, char *out, size_t n)
+static void cond_test(const char *condition, const char *csw, char *out, size_t n)
 {
+    const char cond[3] = {condition[0], condition[1], 0};
+    const char *reg = strlen(condition) == 3 && condition[2] == '1' ? "cc1" : "cc";
     const char *op = !strcmp(cond, "EQ") ? "==" : !strcmp(cond, "NE") ? "!=" :
                      !strcmp(cond, "LT") ? "<"  : !strcmp(cond, "LE") ? "<=" :
                      !strcmp(cond, "GT") ? ">"  : !strcmp(cond, "GE") ? ">=" : NULL;
@@ -699,8 +727,9 @@ static void cond_test(const char *cond, const char *csw, char *out, size_t n)
     }
     if (!strcmp(cond, "TR")) snprintf(out, n, "bvec4(true)");
     else if (!strcmp(cond, "FL")) snprintf(out, n, "bvec4(false)");
-    else snprintf(out, n, "bvec4(cc.%c %s 0.0, cc.%c %s 0.0, cc.%c %s 0.0, cc.%c %s 0.0)",
-                  s4[0], op, s4[1], op, s4[2], op, s4[3], op);
+    else if (op) snprintf(out, n, "bvec4(%s.%c %s 0.0, %s.%c %s 0.0, %s.%c %s 0.0, %s.%c %s 0.0)",
+                          reg, s4[0], op, reg, s4[1], op, reg, s4[2], op, reg, s4[3], op);
+    else snprintf(out, n, "bvec4(false)");
 }
 
 /* ---- instructions ---- */
@@ -743,12 +772,19 @@ static int emit_instr(Tr *t, char *stmt)
     opw[k] = 0;
     char *args = trim(s + k);
 
-    /* opcode, C (condition-update) suffix, _SAT */
+    /* Opcode, C/C0/C1 condition-code update suffix, and _SAT. */
     int sat = 0, setcc = 0;
     char op[32];
     snprintf(op, sizeof op, "%s", opw);
     char *us = strstr(op, "_SAT");
     if (us) { sat = 1; *us = 0; }
+    size_t op_len = strlen(op);
+    int cc_register = 0;
+    if (op_len > 4 && op[op_len - 2] == 'C' && (op[op_len - 1] == '0' || op[op_len - 1] == '1')) {
+        cc_register = op[op_len - 1] - '0';
+        op[op_len - 1] = 0;
+    }
+    const char *cc_dst = cc_register ? "cc1" : "cc";
     int known = 0;
     for (int i = 0; k_ops[i]; i++) if (!strcmp(op, k_ops[i])) known = 1;
     if (!known && strlen(op) > 3 && op[strlen(op) - 1] == 'C') {
@@ -981,12 +1017,15 @@ static int emit_instr(Tr *t, char *stmt)
         char test[200];
         cond_test(d.cond, d.condsw, test, sizeof test);
         bput(&t->body, "      m = %s;\n", test);
-        for (const char *m = d.mask; *m; m++)
-            bput(&t->body, "      if (m.%c) %s.%c = r.%c;\n", *m, d.lv, *m, *m);
+        for (const char *m = d.mask; *m; m++) {
+            bput(&t->body, "      if (m.%c) { %s.%c = r.%c;", *m, d.lv, *m, *m);
+            if (setcc) bput(&t->body, " %s.%c = r.%c;", cc_dst, *m, *m);
+            bput(&t->body, " }\n");
+        }
     } else {
         bput(&t->body, "      %s.%s = r.%s;\n", d.lv, d.mask, d.mask);
+        if (setcc) bput(&t->body, "      %s.%s = r.%s;\n", cc_dst, d.mask, d.mask);
     }
-    if (setcc) bput(&t->body, "      cc.%s = r.%s;\n", d.mask, d.mask);
     return 1;
 }
 
@@ -1240,7 +1279,7 @@ static char *translate(int stage, const char *src_in, Tr *t)
         /* gl4es puts its own declarations above the line before main(): make
          * that line a global, never the end of a function like arb_lit. */
         bput(&g, "const float arb_one = 1.0;\n");
-        bput(&g, "void main() {\n  vec4 r = vec4(0.0), cc = vec4(0.0);\n  bvec4 m = bvec4(false);\n");
+        bput(&g, "void main() {\n  vec4 r = vec4(0.0), cc = vec4(0.0), cc1 = vec4(0.0);\n  bvec4 m = bvec4(false);\n");
         if (t->has_flow) bput(&g, "  int pc = 0, sp = 0, stk0 = 0, stk1 = 0, stk2 = 0, stk3 = 0;\n");
         if (stage == 0) {
             bput(&g, "  vec4 o_fog = vec4(0.0), o_psize = vec4(1.0);\n");
@@ -1346,7 +1385,14 @@ typedef struct {
     unsigned up_env[2], up_loc[2];      /* generations last uploaded */
 } Linked;
 
+#ifdef ARB_DESKTOP_LINUX
+/* EX prewarms hundreds of shader pairs. Keep recent executable programs
+ * without holding every startup variant in GPU/driver memory. */
+#define MAX_LINKED 96
+static int g_replace_linked;
+#else
 #define MAX_LINKED 1024
+#endif
 static Linked g_linked[MAX_LINKED];
 static int g_nlinked;
 
@@ -1490,11 +1536,21 @@ static Linked *link_pair(GLuint vid, GLuint fid)
         if (l->vid == vid && l->fid == fid && l->vgen == vgen && l->fgen == fgen) return l;
     }
     clock_gettime(CLOCK_MONOTONIC, &g_link_t0);    /* translate, compile and link */
+#ifdef ARB_DESKTOP_LINUX
+    Linked *l;
+    if (g_nlinked < MAX_LINKED) l = &g_linked[g_nlinked++];
+    else {
+        l = &g_linked[g_replace_linked];
+        g_replace_linked = (g_replace_linked + 1) % MAX_LINKED;
+        if (l->prog) glDeleteProgram(l->prog);
+    }
+#else
     if (g_nlinked >= MAX_LINKED) {          /* full: start over */
         for (int i = 0; i < g_nlinked; i++) if (g_linked[i].prog) glDeleteProgram(g_linked[i].prog);
         g_nlinked = 0;
     }
     Linked *l = &g_linked[g_nlinked++];
+#endif
     memset(l, 0, sizeof *l);
     l->vid = vid; l->fid = fid; l->vgen = vgen; l->fgen = fgen;
     l->up_env[0] = l->up_env[1] = l->up_loc[0] = l->up_loc[1] = ~0u;
@@ -1629,7 +1685,15 @@ static Linked *link_pair(GLuint vid, GLuint fid)
         if (ok && *path) cache_save(l->prog, path);
 #endif
     }
-    for (int st = 0; st < 2; st++) { if (sh[st]) glDeleteShader(sh[st]); free(glsl_s[st]); }
+    for (int st = 0; st < 2; st++) {
+        if (sh[st]) {
+#ifdef ARB_DESKTOP_LINUX
+            glDetachShader(l->prog, sh[st]);
+#endif
+            glDeleteShader(sh[st]);
+        }
+        free(glsl_s[st]);
+    }
     {   /* every pair this took, cached or built: arbprog_build_stats */
         struct timespec t1; clock_gettime(CLOCK_MONOTONIC, &t1);
         double ms = (t1.tv_sec - g_link_t0.tv_sec) * 1e3 + (t1.tv_nsec - g_link_t0.tv_nsec) / 1e6;
@@ -1909,10 +1973,19 @@ void arb_set_source(GLenum target, const char *src, int len)
     if (st < 0 || !src || len <= 0) return;
     ArbProg *p = prog_get(st, g_bound[st], 1);
     if (!p) return;
+#ifdef ARB_DESKTOP_LINUX
+    if (p->src && strlen(p->src) == (size_t)len && !memcmp(p->src, src, (size_t)len)) return;
+#endif
     free(p->src);
     p->src = malloc((size_t)len + 1);
     if (p->src) { memcpy(p->src, src, (size_t)len); p->src[len] = 0; }
+#ifdef ARB_DESKTOP_LINUX
+    /* A driver can reuse names after glDeleteProgramsARB. */
+    static unsigned generation;
+    p->gen = ++generation;
+#else
     p->gen++;
+#endif
     p->failed = 0;
 }
 

@@ -96,6 +96,13 @@ static int hotd4_pause_enabled(void)
 }
 #endif
 
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(LINDBERGH_OPENXR) && !defined(LINDBERGH_VULKAN)
+#define LINDBERGH_LINUX_GAMEPAD 1
+#endif
+#if defined(HOTD4_DESKTOP_PAUSE) || defined(LINDBERGH_LINUX_GAMEPAD)
+#define LINDBERGH_DESKTOP_GAMEPAD 1
+#endif
+
 #ifndef HOTD4_DESKTOP_PAUSE
 enum {HC_PAUSE,HC_RESTART,HC_FULLSCREEN,HC_CROSSHAIR,HC_MOUSELOCK};
 #define hotdex_desktop() 0
@@ -304,7 +311,11 @@ int host_hotd4_start_binding(void){return hc_get(ACT_START1);}
 #else
 #define hotdex_extra_input(bind,down) 0
 #define input_active_mode 0
+#ifdef LINDBERGH_LINUX_GAMEPAD
+static int input_gamepad_active;
+#else
 #define input_gamepad_active 0
+#endif
 #define raw_held 0u
 #define remote_held 0u
 #endif
@@ -364,16 +375,20 @@ static const unsigned CAB_OF[ACT_COUNT] = {
 static SDL_GameController *g_pad[2];
 static unsigned g_pad_held;   /* both pads, as cabinet bits */
 
-#ifdef HOTD4_DESKTOP_PAUSE
+#ifdef LINDBERGH_DESKTOP_GAMEPAD
 static double gamepad_x[2]={0.5,0.5}, gamepad_y[2]={0.5,0.5};
 static int gamepad_ready[2];
+#ifdef HOTD4_DESKTOP_PAUSE
 static unsigned gamepad_pause_held;
+#endif
 static Uint64 gamepad_clock;
 
 static void gamepad_clear(void)
 {
     gamepad_ready[0]=gamepad_ready[1]=0;
+#ifdef HOTD4_DESKTOP_PAUSE
     gamepad_pause_held=0;
+#endif
     gamepad_clock=0;
 }
 
@@ -414,7 +429,7 @@ static void gamepad_aim(SDL_GameController *pad, int player, double dt)
 static unsigned pad_bits(SDL_GameController *p, int *coin)
 {
     unsigned b = 0;
-#ifdef HOTD4_DESKTOP_PAUSE
+#ifdef LINDBERGH_DESKTOP_GAMEPAD
     if(input_gamepad_active){
         if(SDL_GameControllerGetButton(p,SDL_CONTROLLER_BUTTON_A) ||
            SDL_GameControllerGetAxis(p,SDL_CONTROLLER_AXIS_TRIGGERRIGHT)>4000) b|=CAB_P1_TRIGGER;
@@ -476,7 +491,7 @@ static void pad_event(const SDL_Event *e)
                 fprintf(stderr, "[pad] player %d's controller removed\n", i + 1);
                 SDL_GameControllerClose(g_pad[i]);
                 g_pad[i] = NULL;
-#ifdef HOTD4_DESKTOP_PAUSE
+#ifdef LINDBERGH_DESKTOP_GAMEPAD
                 gamepad_ready[i]=0;
 #endif
             }
@@ -490,9 +505,15 @@ static void pad_poll(void)
     unsigned held = 0;
 #ifdef HOTD4_DESKTOP_PAUSE
     unsigned pauseHeld=0;
+#endif
+#ifdef LINDBERGH_DESKTOP_GAMEPAD
     double dt=0;
     if(input_gamepad_active){
-        if(raw_suspended || g_scripted || !g_win.win || g_win.w<1 || g_win.h<1 ||
+        if(
+#ifdef HOTD4_DESKTOP_PAUSE
+           raw_suspended ||
+#endif
+           g_scripted || !g_win.win || g_win.w<1 || g_win.h<1 ||
            !(SDL_GetWindowFlags(g_win.win)&SDL_WINDOW_INPUT_FOCUS)){
             gamepad_clear();
             g_cab_latch&=~g_pad_held;
@@ -511,14 +532,17 @@ static void pad_poll(void)
         int coin = 0;
         if (g_pad[i]) {
             unsigned b = pad_bits(g_pad[i], &coin);
-#ifdef HOTD4_DESKTOP_PAUSE
+#ifdef LINDBERGH_DESKTOP_GAMEPAD
             if(input_gamepad_active){
                 gamepad_aim(g_pad[i],i,dt);
                 const int pause=SDL_GameControllerGetButton(g_pad[i],SDL_CONTROLLER_BUTTON_BACK);
                 if(!gamepad_ready[i]){
                     if(!pause && !b && !coin)gamepad_ready[i]=1;
                     b=0;coin=0;
-                }else if(pause)pauseHeld|=1u<<i;
+                }
+#ifdef HOTD4_DESKTOP_PAUSE
+                else if(pause)pauseHeld|=1u<<i;
+#endif
             }
 #endif
             held |= i ? as_p2(b) : b;
@@ -1249,6 +1273,9 @@ int host_window_open(const char *title)
         return 0;
     }
 
+#ifdef LINDBERGH_LINUX_GAMEPAD
+    input_gamepad_active = env_int("LINDBERGH_GAMEPAD", 0) != 0;
+#endif
     g_win.w = env_int("LINDBERGH_WIDTH", g_hint_w ? g_hint_w : DEFAULT_W);
     g_win.h = env_int("LINDBERGH_HEIGHT", g_hint_h ? g_hint_h : DEFAULT_H);
 

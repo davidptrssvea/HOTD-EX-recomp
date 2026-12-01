@@ -43,7 +43,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = branch ]; then
             tag="$(tr -d '\r\n' < ui/hotd-update-version.txt)"
           fi
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-linux\.[1-9][0-9]*)?$ ]]
           if ! git rev-parse --verify "refs/tags/$tag^{commit}" >/dev/null; then
             echo "No source tag for $tag yet."
             exit 0
@@ -62,11 +62,28 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-          if [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null || true)" = false ]; then
+          draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ "$draft" == false ]]; then
             echo "$RELEASE_TAG is already published."
             exit 0
           fi
           name="HOTDEX-Local-Builder-$RELEASE_TAG.zip"
-          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$name" "$RUNNER_TEMP/$name.sha256" \
-            --verify-tag --draft --title "HOTD EX Local Builder $RELEASE_TAG" --notes-file RELEASE-NOTES.md
-          gh release edit "$RELEASE_TAG" --draft=false --latest
+          release_type=()
+          latest=true
+          if [[ "$RELEASE_TAG" == *-linux.* ]]; then
+            release_type=(--prerelease)
+            latest=false
+          fi
+          if [[ "$draft" != true ]]; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft "${release_type[@]}" \
+              --title "HOTD EX Local Builder $RELEASE_TAG" --notes-file RELEASE-NOTES.md
+          fi
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$name" "$RUNNER_TEMP/$name.sha256" --clobber
+          release_id="$(gh release view "$RELEASE_TAG" --json databaseId --jq .databaseId)"
+          assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
+          for file in "$name" "$name.sha256"; do
+            digest="sha256:$(sha256sum "$RUNNER_TEMP/$file" | cut -d ' ' -f 1)"
+            uploaded="$(jq -r --arg file "$file" '.[] | select(.state == "uploaded" and .name == $file) | .digest' <<<"$assets")"
+            [[ "$uploaded" == "$digest" ]]
+          done
+          gh release edit "$RELEASE_TAG" --draft=false --latest="$latest"

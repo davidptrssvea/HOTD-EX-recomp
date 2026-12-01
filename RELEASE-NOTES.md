@@ -1,10 +1,10 @@
-# HOTD EX v1.1.8 – Gamepad support
+# HOTD EX native Linux preview 1
 
-- Added two-player gamepad support to Windows desktop play. Either stick aims, RT or A shoots, X or LB reloads, and LT or B operates the pedal.
-- Press View or Back to pause. Use the D-pad to navigate and A to select. The system mouse pointer is hidden during gamepad play.
-- Fixed the black pause screen. The menu now displays the frozen gameplay frame, including in fullscreen with MSAA, and Resume continues the current game.
-- Updated Game Library with installed versions, display and input summaries, per-game release checks, and a mouse and lightgun input test.
+Build and run HOTD EX Arcade directly on x86-64 Linux. The builder checks the user's extracted arcade dump and compiles locally with SDL2, OpenGL and OpenAL. The installed **Play HOTD EX** script starts the game without Wine or PowerShell.
 
-Enable **Gamepad (P1 + P2)** under **Settings > Input Devices** and save. Press **Menu / Start** to join.
+- Use the mouse and keyboard or enable SDL gamepad aiming in the installed `lindbergh.ini`.
+- The installation keeps its settings and cabinet save on subsequent builds.
 
-Update from **Updates > Download and install**. For a manual update, extract the Local Builder ZIP, run `Setup.cmd`, and select your existing installation and game files.
+EX translates the original NVIDIA assembly shaders for desktop OpenGL and limits the number of shader programs it keeps in memory. The first launch can spend about a minute on the initialization screen.
+
+See [Linux setup](https://github.com/davidptrssvea/HOTD-EX-recomp/blob/v1.1.8-linux.1/LINUX.md) for dependencies, installation, settings and controls.

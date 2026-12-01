@@ -14,8 +14,9 @@ EXCLUDED = {".exe", ".dll", ".obj", ".o", ".elf", ".iso", ".bin", ".jpg", ".sfd"
 
 def package(tag, destination):
     version = (ROOT / "ui/hotd-update-version.txt").read_text(encoding="ascii").strip()
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag) or version != tag:
-        raise ValueError("The release tag must match the installed version stamp.")
+    match = re.fullmatch(r"(v\d+\.\d+\.\d+)(?:-linux\.[1-9]\d*)?", tag)
+    if not match or version != match[1]:
+        raise ValueError("The base release version must match the installed version stamp.")
     manifest = (ROOT / "package-manifest.json").read_bytes()
     contents = {"package-manifest.json": manifest}
     for entry in json.loads(manifest)["files"]:

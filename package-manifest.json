@@ -19,16 +19,20 @@
       "sha256": "969c26f4e5da359fea84127dfecd3057729cfed75211fb324bdb42af6c087614"
     },
     {
+      "path": "LINUX.md",
+      "sha256": "f9a83b51bc73981aeaab917aaaca25f6366d498700fc1b9b330f1f5fe700fa94"
+    },
+    {
       "path": "PRIORITY-CHANGES.md",
       "sha256": "d0ce36a04d374198b612cbe07937ac0761dbf2f3ee2d64422818d35cf2418b95"
     },
     {
       "path": "README.md",
-      "sha256": "c404f0a8ffa01ae1ac71ef0b09611df735185ff8488e8680f212a50e48add22e"
+      "sha256": "a227bef3c3612d6923ac367421dae54f949927e37ea636d379b0b5d908efd7ad"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "8cddecb442c3cabb34a6db6072b43e0ff62f415aa058c86c0e23ad5b83aa5f2d"
+      "sha256": "caf19ab629fb0087234f1b73879f0eb9207715445c7674724521673635b806cc"
     },
     {
       "path": "Setup.cmd",
@@ -40,7 +44,7 @@
     },
     {
       "path": "source/CMakeLists.txt",
-      "sha256": "aa1e5604b81aa46e1deb0212f7848caca3768d52660cac08df4fa8a6f9aa4182"
+      "sha256": "fb6e2ab44d9c0003677dfb05bf0f5a76b58786dd46b99c55ff0fb8903ac4bc53"
     },
     {
       "path": "source/LICENSE",
@@ -60,7 +64,7 @@
     },
     {
       "path": "source/lindberghrecomp/CMakeLists.txt",
-      "sha256": "83e3e6c22e4c6df6fd93ae63e6941ae35862dd080d06c68e11f72f7a8d4863c3"
+      "sha256": "bd8763361928293e74a45ee65598054909f801c4a3e3de1887e7edfaeb905512"
     },
     {
       "path": "source/lindberghrecomp/LICENSE",
@@ -492,7 +496,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/arbprog.c",
-      "sha256": "b8cefeda0c3d0f8a289a1ce2d5596f24c2f34bac6b5e002f510e91d26173e4e8"
+      "sha256": "0693178d318bfd4f7c207999eea0ea1b0c51e74fe110876e633fb812fb3b1ae9"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/arbprog.h",
@@ -620,7 +624,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_gl_posix.c",
-      "sha256": "e7458991042e81c3fd99fbec2780fa4c9fb99abb92b7d1979530c71ada0bb39e"
+      "sha256": "0bd1fd3556432c97d0490ce58d09aeedff0924e64d62f4b624b0119e1b4627a5"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_glut.c",
@@ -676,7 +680,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "0b703d0e2ae86cc2c58e3d929682a1aaa1a14faf71cb18677621c5f18bf641d7"
+      "sha256": "3bb9a21887b13ec8a89cc508cf90403f6b6c727be309cfa7fbcf75fb82489517"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
@@ -999,6 +1003,10 @@
       "sha256": "3c127e243f521d5d5a17863325f052cab8f219b633b6ecf91826d98e35b2370a"
     },
     {
+      "path": "tools/build_linux.py",
+      "sha256": "5cdaaf309d28b1fc9f68929913269b3da804235707dbb66cb82a6059fdd861ac"
+    },
+    {
       "path": "tools/build_support.py",
       "sha256": "74739ce2f9172ab2e02d9acfb8efc3781f66edd004dc5200fb1e0a1fda2a37bd"
     },
@@ -1021,6 +1029,10 @@
     {
       "path": "tools/operator-font.ps1",
       "sha256": "5765c86fe01ba6524679c7f8870cd4ba4773a0c427c264f1c971d10557b6e756"
+    },
+    {
+      "path": "tools/play_linux.py",
+      "sha256": "aa567102135e6cede4d42caa90d49a27943b5e82d57a898318c5e775804af8f6"
     },
     {
       "path": "tools/python_deps.py",
@@ -1059,12 +1071,12 @@
       "sha256": "109fc5779919545fcd4abaf5f10a31a9452adffbff7b19eea2f67f5eb5307adb"
     },
     {
-      "path": "ui/hotd-update-version.txt",
-      "sha256": "c982f9de633e527ed41044f1fe7e24f7a00df4923b223f100054dd0106cc95d6"
-    },
-    {
       "path": "ui/hotd-game-library.ps1",
       "sha256": "752eb02a1aa941c0282d70c4dbe6ce1a1526a60c349d8f0c0b132777df2cfab2"
+    },
+    {
+      "path": "ui/hotd-update-version.txt",
+      "sha256": "c982f9de633e527ed41044f1fe7e24f7a00df4923b223f100054dd0106cc95d6"
     },
     {
       "path": "ui/hotd-update.ps1",
