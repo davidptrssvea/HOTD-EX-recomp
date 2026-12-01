@@ -1190,7 +1190,7 @@ static void pump(void)
                 }
 #endif
                 fprintf(stderr, "[window] Escape pressed - quitting\n");
-                exit(0);
+                host_quit();
             }
             cabinet_input((int)e.key.keysym.sym, 1);
             if (!vk) break;

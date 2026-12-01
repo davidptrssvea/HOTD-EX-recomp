@@ -520,14 +520,13 @@ void lindbergh_todo(uint32_t va, const char *text)
     exit(44);
 }
 
-/* Ending the game at the platform's request. On Android exit() runs the
- * libraries' teardown - OpenAL's among them - while the game's sound thread
- * is still calling into it, which aborted on a destroyed mutex; the nvram is
- * written as the game writes it, so there is nothing left to save: end the
- * process at once. */
+/* The guest owns long-lived audio and loader threads. On Android and
+ * native desktop Linux, library teardown can race those threads, for
+ * example when EX is closed during shader initialization. Cabinet saves
+ * are committed when the guest writes them. */
 void host_quit(void)
 {
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || (defined(__linux__) && !defined(LINDBERGH_VULKAN) && !defined(LINDBERGH_OPENXR))
     fprintf(stderr, "[exit] quitting\n");
     fflush(NULL);
     _exit(0);

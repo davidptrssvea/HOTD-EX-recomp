@@ -520,7 +520,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/crash_report.c",
-      "sha256": "93d4f7b1fd2608e0db191e9cbd458188bd87ff646785c2b94d41d72da4c261e4"
+      "sha256": "dfaeca149417142e2606aa3d75e4777a57f9ca50544e741ec0f6d70863be59c5"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/dispatch.c",
@@ -680,7 +680,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "3bb9a21887b13ec8a89cc508cf90403f6b6c727be309cfa7fbcf75fb82489517"
+      "sha256": "dbff755bc85ee2edad67e5c6e7830c642cfe5275d6af6808a909d18ee52710a5"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
