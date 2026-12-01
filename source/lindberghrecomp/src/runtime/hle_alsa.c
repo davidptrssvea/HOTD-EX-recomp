@@ -86,6 +86,24 @@ static void h_capacity(CPU *c)
 static void h_access(CPU *c) { RET(pcm(A32(0)) && A32(2) == 3 ? 0 : -22); } /* RW_INTERLEAVED */
 static void h_width(CPU *c) { RET(A32(0) == 2 ? 16 : -22); }
 static void h_ok(CPU *c) { RET(pcm(A32(0)) ? 0 : -77); }
+static SDL_AudioDeviceID open_playback(const SDL_AudioSpec *want)
+{
+    SDL_AudioDeviceID device = 0;
+    if (SDL_GetCurrentAudioDriver() || SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
+        device = SDL_OpenAudioDevice(NULL, 0, want, NULL, 0);
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (!device) {
+        /* EX still needs a timed queue when the desktop has no sound output.
+         * Switching SDL drivers closes its devices, so only fall back when
+         * there are no other PCM streams open. */
+        for (unsigned i = 0; i < PCM_COUNT; i++) if (g_pcm[i].device) return 0;
+        fprintf(stderr, "[alsa] playback unavailable (%s), trying silent output\n", SDL_GetError());
+        if (SDL_AudioInit("dummy") == 0)
+            device = SDL_OpenAudioDevice(NULL, 0, want, NULL, 0);
+    }
+#endif
+    return device;
+}
 static void h_hw_apply(CPU *c)
 {
     Pcm *p = pcm(A32(0));
@@ -99,8 +117,8 @@ static void h_hw_apply(CPU *c)
     SDL_AudioSpec want = {0};
     want.freq = (int)p->rate; want.format = AUDIO_S16LSB;
     want.channels = (Uint8)p->channels; want.samples = 512;
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0 ||
-        !(p->device = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0))) {
+    p->device = open_playback(&want);
+    if (!p->device) {
         fprintf(stderr, "[alsa] cannot open PCM: %s\n", SDL_GetError()); RET(-5); return;
     }
     p->state = 2; /* PREPARED */
