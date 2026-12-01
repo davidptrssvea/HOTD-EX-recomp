@@ -2,6 +2,27 @@
 
 Download and extract [HOTDEX-Local-Builder-v1.1.8-linux.1.zip](https://github.com/davidptrssvea/HOTD-EX-recomp/releases/tag/v1.1.8-linux.1). Run the builder from the extracted ZIP folder.
 
+## Required arcade dump
+
+Use the verified **HOTD EX** arcade dump with `hodexRI.elf`. Point `--dump` at the extracted `disk0` folder. Keep the complete `fs/` tree, including the folders and title video shown below.
+
+```text
+disk0/
+├── elf/
+│   ├── hodexRI.elf
+│   ├── librnalindbergh_jr.so
+│   └── libcri_soundoutput_lindbergh_jr.so
+└── fs/
+    ├── afs/
+    ├── compiled/
+    └── sfd/
+        └── title_bg.sfd
+```
+
+The builder verifies the executable and both arcade libraries by SHA-256. [HOTD EX required files and checksums](https://github.com/davidptrssvea/HOTD-EX-recomp/blob/v1.1.8-linux.1/tools/dump-files.json)
+
+## Build on Linux
+
 The Linux builder uses Python 3.11 or newer, SDL2, OpenGL and OpenAL. The commands below show the setup on Ubuntu or Debian.
 
 ```sh
