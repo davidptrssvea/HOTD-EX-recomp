@@ -28,7 +28,7 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "8cddecb442c3cabb34a6db6072b43e0ff62f415aa058c86c0e23ad5b83aa5f2d"
+      "sha256": "e94ad775168ba19838b764ac4960828af637ca30ba984828a46526f8e567116b"
     },
     {
       "path": "Setup.cmd",
@@ -1060,7 +1060,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "c982f9de633e527ed41044f1fe7e24f7a00df4923b223f100054dd0106cc95d6"
+      "sha256": "61aa87e6a4aaeb34d36d339452a3f22e721ab85bbf55adc98edcf8311809e0b8"
     },
     {
       "path": "ui/hotd-game-library.ps1",
