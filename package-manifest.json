@@ -1068,7 +1068,7 @@
     },
     {
       "path": "ui/hotd-update.ps1",
-      "sha256": "fe36782e9e51fb789d833b7a70aa9e35c3485cb722218a303e0d5103cf82cf81"
+      "sha256": "28b329b9a46f33919d2a85140f83545c3b43eaa33eab2df432d8a73e69ce6b12"
     },
     {
       "path": "ui/hotdex-config.ps1",

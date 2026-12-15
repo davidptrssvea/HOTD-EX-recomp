@@ -42,6 +42,42 @@ function Start-TestWorker([string]$Fixture,[string]$Url) {
 $base=Join-Path ([IO.Path]::GetTempPath()) ('HOTD updater check '+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($base)
 
+# Exercise the real process wait, with short timeouts in the timeout cases.
+$handoffDir=Join-Path $base 'handoff'
+[void][IO.Directory]::CreateDirectory($handoffDir)
+$marker=Join-Path $handoffDir 'apply.txt'
+$stopFile=Join-Path $handoffDir 'cancel.txt'
+$self=[Diagnostics.Process]::GetCurrentProcess()
+try {
+    foreach($phase in 'did not confirm','still running','cancelled') {
+        if($phase -eq 'still running'){[IO.File]::WriteAllText($marker,'apply')}
+        if($phase -eq 'cancelled'){[IO.File]::WriteAllText($stopFile,'cancel')}
+        $failure=''
+        try { Wait-HotdLauncherExit $self $handoffDir 100 100 }
+        catch { $failure=$_.Exception.Message }
+        Assert ($failure -match $phase) "Wrong launcher outcome for $phase : $failure"
+    }
+} finally { $self.Dispose() }
+[IO.File]::Delete($stopFile)
+[IO.File]::Delete($marker)
+$child=Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile -Command "exit 0"' -WindowStyle Hidden -PassThru
+try {
+    Assert ($child.WaitForExit(15000)) 'Fixture did not exit'
+    $cancelled=$false
+    try { Wait-HotdLauncherExit $child $handoffDir }
+    catch [OperationCanceledException] { $cancelled=$true }
+    Assert $cancelled 'Unexpected exit must not authorize installation'
+    [IO.File]::WriteAllText($marker,'apply')
+    Wait-HotdLauncherExit $child $handoffDir
+    [IO.File]::WriteAllText($stopFile,'cancel')
+    $cancelled=$false
+    try { Wait-HotdLauncherExit $child $handoffDir }
+    catch [OperationCanceledException] { $cancelled=$true }
+    Assert $cancelled 'Cancellation must override approval even after exit'
+} finally { $child.Dispose() }
+Write-Host 'PASS: launcher acknowledgement, exit, both timeout phases and cancellation.'
+
+
 Add-Type -TypeDefinition @"
 using System.IO;
 using System.Threading;
