@@ -1,11 +1,7 @@
-# HOTD EX v1.1.9
+# HOTD EX v1.1.10
 
-This Windows update improves how the launcher hands off a finished update to the installer.
+**Low Latency Mode** is now available on Windows desktop. Open the launcher's input settings, tick **Low Latency Mode** next to V-Sync, save and restart the game. The choice is saved and defaults to off. VR timing is unchanged.
 
-- A slow confirmation no longer uses up the time allotted for the launcher to close.
-- Separate messages explain whether confirmation was missing or the launcher process stayed open.
-- The installer releases its lock before displaying an error and avoids opening a second launcher on failure.
+The runtime checks for fresh input just before the game reads the cabinet controls. Median time from a scheduled simulated mouse press to that read fell from **12.3 ms to 8.3 ms** in our local test (87 presses with the mode off, 87 with it on, targeting 60 fps). This measures software input timing only. Physical light gun and display latency are outside the test.
 
-The installer still waits for approval and for the launcher to exit before replacing files. These changes apply to future updates once this version is installed.
-
-Use **Updates > Download and install**. If your current updater stalls, close the launcher and run **Setup.cmd** from a freshly extracted release ZIP with your original game data and existing installation folder.
+Use the built-in updater or download the Local Builder ZIP. You still need your own arcade dump.
