@@ -1084,11 +1084,11 @@
     },
     {
       "path": "ui/hotdex-menu.xaml",
-      "sha256": "5714b55f85cb4713d95d289642558cce7fa295f234106727ce8f8785532104fe"
+      "sha256": "d5e21b10b53361bd22616192e2f8530a068eb0c1b1758cc1fb212db7203b4b6b"
     },
     {
       "path": "ui/hotdex-startmenu.ps1",
-      "sha256": "5e093dd3570d26a60d75dd3622dfa89ea9a897748a45d71e6f22a49cb9cb6a2e"
+      "sha256": "d291141f5c85bc6d1370cb9c4ebb586ca3d5ddea7f4c1ce18ecf0b80c25011d2"
     },
     {
       "path": "ui/lindbergh.ini",
