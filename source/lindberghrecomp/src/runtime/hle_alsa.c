@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
+#include <pthread.h>
 #include "lindbergh_rt.h"
 #include "host_settings.h"
 
@@ -18,6 +19,38 @@ typedef struct {
     int peak;
 } Pcm;
 static Pcm g_pcm[PCM_COUNT];
+
+/* The CRI worker can start or drop a stream while the desktop menu is
+ * open. Track only started devices so resume cannot start a prepared PCM.
+ * Keep the queued samples for when the movie clock starts again. */
+static pthread_mutex_t playback_lock = PTHREAD_MUTEX_INITIALIZER;
+static SDL_AudioDeviceID running_pcm[PCM_COUNT];
+static SDL_atomic_t menu_paused;
+
+void alsa_pause_output(int pause)
+{
+    pthread_mutex_lock(&playback_lock);
+    SDL_AtomicSet(&menu_paused, pause);
+    for (unsigned i = 0; i < PCM_COUNT; ++i)
+        if (running_pcm[i]) SDL_PauseAudioDevice(running_pcm[i], pause);
+    pthread_mutex_unlock(&playback_lock);
+}
+
+static void set_playback(Pcm *p, int running)
+{
+    pthread_mutex_lock(&playback_lock);
+    running_pcm[p - g_pcm] = running ? p->device : 0;
+    SDL_PauseAudioDevice(p->device, !running || SDL_AtomicGet(&menu_paused));
+    pthread_mutex_unlock(&playback_lock);
+}
+
+static void close_playback(Pcm *p)
+{
+    if (!p->device) return;
+    set_playback(p, 0);
+    SDL_CloseAudioDevice(p->device);
+    p->device = 0;
+}
 
 static Pcm *pcm(uint32_t token)
 {
@@ -40,7 +73,7 @@ static void h_close(CPU *c)
 {
     Pcm *p = pcm(A32(0));
     if (!p) { RET(-77); return; }
-    if (p->device) SDL_CloseAudioDevice(p->device);
+    close_playback(p);
     memset(p, 0, sizeof *p);
     RET(0);
 }
@@ -94,8 +127,7 @@ static void h_hw_apply(CPU *c)
     p->format = rd32(A32(1) + 8); p->capacity = rd32(A32(1) + 12);
     if (p->format != 2 || !p->channels || p->channels > 8 ||
         p->rate < 8000 || p->rate > 192000 || p->capacity < 512 || p->capacity > 262144) { RET(-22); return; }
-    if (p->device) SDL_CloseAudioDevice(p->device);
-    p->device = 0;
+    close_playback(p);
     SDL_AudioSpec want = {0};
     want.freq = (int)p->rate; want.format = AUDIO_S16LSB;
     want.channels = (Uint8)p->channels; want.samples = 512;
@@ -112,24 +144,25 @@ static void h_start(CPU *c)
 {
     Pcm *p = pcm(A32(0));
     if (!p || !p->device) { RET(-77); return; }
-    p->state = 3; SDL_PauseAudioDevice(p->device, 0); RET(0);
+    p->state = 3; set_playback(p, 1); RET(0);
 }
 static void h_drop(CPU *c)
 {
     Pcm *p = pcm(A32(0));
     if (!p || !p->device) { RET(-77); return; }
-    SDL_PauseAudioDevice(p->device, 1); SDL_ClearQueuedAudio(p->device);
+    set_playback(p, 0); SDL_ClearQueuedAudio(p->device);
     p->state = 1; RET(0);
 }
 static void h_prepare(CPU *c)
 {
     Pcm *p = pcm(A32(0));
     if (!p || !p->device) { RET(-77); return; }
-    SDL_PauseAudioDevice(p->device, 1);
+    set_playback(p, 0);
     SDL_ClearQueuedAudio(p->device); p->state = 2; RET(0);
 }
 static uint32_t available(Pcm *p)
 {
+    if (SDL_AtomicGet(&menu_paused)) return 0;
     uint32_t queued = SDL_GetQueuedAudioSize(p->device) / (p->channels * 2);
     return queued < p->capacity ? p->capacity - queued : 0;
 }

@@ -85,6 +85,9 @@ static int hotdex_pause_loop(int width,int height)
     swprintf(script,MAX_PATH,L"%ls\\config_menu.ps1",app);
     if(GetFileAttributesW(script)==INVALID_FILE_ATTRIBUTES){fprintf(stderr,"[hotdex-pause] missing config_menu.ps1\n");return 0;}
     GetSystemDirectoryW(powershell,MAX_PATH);wcscat(powershell,L"\\WindowsPowerShell\\v1.0\\powershell.exe");
+    alsa_pause_output(1);
+    host_guest_clock_pause(1);
+    host_audio_pause_devices(1);
     WCHAR temp[MAX_PATH],snapshot[MAX_PATH]=L"";
     const DWORD temp_length=GetTempPathW(MAX_PATH,temp);
     if(temp_length && temp_length<MAX_PATH && GetTempFileNameW(temp,L"hdx",0,snapshot)){
@@ -99,7 +102,7 @@ static int hotdex_pause_loop(int width,int height)
     STARTUPINFOW si={.cb=sizeof si};PROCESS_INFORMATION child={0};
     SDL_bool relative=SDL_GetRelativeMouseMode(),grab=SDL_GetWindowGrab(g_win.win);int cursor=SDL_ShowCursor(SDL_QUERY);
     SDL_SetRelativeMouseMode(SDL_FALSE);SDL_SetWindowGrab(g_win.win,SDL_FALSE);SDL_ShowCursor(SDL_ENABLE);
-    raw_suspended=1;raw_release();host_guest_clock_pause(1);host_audio_pause_devices(1);
+    raw_suspended=1;raw_release();
     /* Present the same frame in the game window, then leave its clock stopped
      * while WPF displays the captured frame in the settings menu. */
     SDL_GL_SwapWindow(g_win.win);
@@ -136,12 +139,17 @@ static int hotdex_pause_loop(int width,int height)
     }else fprintf(stderr,"[hotdex-pause] UI launch failed: Windows error %lu\n",GetLastError());
     if(*snapshot)DeleteFileW(snapshot);
     hotdex_reload_preferences();
-    host_audio_pause_devices(0);host_guest_clock_pause(0);raw_suspended=0;raw_release();
+    raw_suspended=0;raw_release();
     g_held=g_pad_held=g_cab_latch=g_buttons=0;g_in_tail=g_in_head;
     if(input_gamepad_active)gamepad_clear();
     SDL_FlushEvents(SDL_KEYDOWN,SDL_MOUSEWHEEL);
     SDL_SetWindowGrab(g_win.win,grab);SDL_SetRelativeMouseMode(relative);if(cursor>=0)SDL_ShowCursor(cursor);
     if(result!=74 && result!=75 && result!=76 && result!=77)result=0;
+    if (!result) {
+        host_audio_pause_devices(0);
+        host_guest_clock_pause(0);
+        alsa_pause_output(0);
+    }
     fprintf(stderr,"[hotdex-pause] closed at frame %u (action %lu)\n",g_frame,result);fflush(stderr);
     return (int)result;
 }
