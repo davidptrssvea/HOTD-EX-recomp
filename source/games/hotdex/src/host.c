@@ -51,8 +51,57 @@ static void h_get_integer(CPU *c)
      * The shared unscale helper leaves offscreen FBO coordinates untouched. */
     if(name==GL_VIEWPORT || name==GL_SCISSOR_BOX)host_viewport_unscale(rect);
 }
+/* Sofdec allocates Y, U and V as single-channel textures. EX requests
+ * GL_CLAMP again when drawing the movie, so changing the initial wrap
+ * mode alone cannot prevent filtering against a zero (green) YUV border. */
+static HleHandler original_movie_create, original_movie_destroy, original_tex_parameter;
+static _Thread_local uint32_t movie_display;
+static _Thread_local GLint movie_planes[3];
+
+static void h_movie_create(CPU *c)
+{
+    uint32_t display = A32(0);
+    media_call(c, original_movie_create);
+    /* Only the planar path allocates both chroma surfaces. Ignore the
+     * packed RGB path, where the other GL names may be stale. */
+    if (movie_display == display) movie_display = 0;
+    if (!rd32(display + 0x0c) || !rd32(display + 0x10)) return;
+    /* MlSfdDisplay::CreateTexture stores consecutive Y, U and V names. */
+    movie_display = display;
+    for (unsigned i = 0; i < 3; ++i)
+        movie_planes[i] = (GLint)rd32(display + 0x14 + 4*i);
+}
+
+static void h_movie_destroy(CPU *c)
+{
+    if (movie_display == A32(0)) movie_display = 0;
+    media_call(c, original_movie_destroy);
+}
+
+static void h_tex_parameter(CPU *c)
+{
+    if (movie_display && A32(0) == GL_TEXTURE_2D &&
+        (A32(1) == GL_TEXTURE_WRAP_S || A32(1) == GL_TEXTURE_WRAP_T) &&
+        A32(2) == GL_CLAMP) {
+        GLint texture = 0;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &texture);
+        if (texture && (texture == movie_planes[0] || texture == movie_planes[1] ||
+                        texture == movie_planes[2])) {
+            glTexParameteri(GL_TEXTURE_2D, A32(1), GL_CLAMP_TO_EDGE);
+            return;
+        }
+    }
+    original_tex_parameter(c);
+}
+
 static void install_desktop_layout(void)
 {
+    original_tex_parameter = g_hle_handlers[HLE_glTexParameteri];
+    if (original_tex_parameter &&
+        media_bind("_ZN12MlSfdDisplay13CreateTextureEv", h_movie_create, &original_movie_create) &&
+        media_bind("_ZN12MlSfdDisplay14DestroyTextureEv", h_movie_destroy, &original_movie_destroy))
+        g_hle_handlers[HLE_glTexParameteri] = h_tex_parameter;
+
     if(!guest_override("_Z19GetRenderResolutionPjS_.",h_render_resolution)){
         fprintf(stderr,"[hotdex] missing internal render resolution entry point\n");
         exit(1);
