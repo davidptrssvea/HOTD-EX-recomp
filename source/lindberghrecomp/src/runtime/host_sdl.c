@@ -78,12 +78,13 @@ static int hotd4_special_menu(void){const char *v=getenv("HOTD4SP_MENU");return 
 #define HOTD4_DESKTOP_PAUSE 1
 #include "hotd4_controls.h"
 static int g_pause_requested;
+static int ex_resume_pending;
 static void sinden_border_draw(int width, int height);
 static int extra_crosshair_draw(float x, float y, float scale);
 static int crosshair_size_get(void);
 static void crosshair_color_apply(GLubyte r, GLubyte g, GLubyte b, GLubyte a);
 static int hotdex_desktop(void){const char*t=game_profile()->title;return t && !strcmp(t,"The House of the Dead EX");}
-static int hotdex_pause_loop(int width,int height);
+static int hotdex_settings_loop(int width,int height);
 static int hotdex_extra_input(int bind,int down);
 static int hotd4_pause_enabled(void)
 {
@@ -1631,6 +1632,18 @@ void host_swap(void)
         prev = job;
     } else frame_gl(NULL);
     host_frame_done();
+#ifdef HOTD4_DESKTOP_PAUSE
+    /* Finish the restored frame and process window/focus events before
+     * restarting the EX clocks. Do not wait for another guest swap:
+     * some scenes need audio and time to advance before drawing again. */
+    if (ex_resume_pending) {
+        ex_resume_pending = 0;
+        glFinish();
+        host_audio_pause_devices(0);
+        host_guest_clock_pause(0);
+        alsa_pause_output(0);
+    }
+#endif
 }
 
 void host_viewport_scale(int *x, int *y, int *w, int *h)
@@ -1929,7 +1942,7 @@ enum { PAUSE_UNAVAILABLE = -1, RESUME, RESTART, SETTINGS, ACHIEVEMENTS, HIGH_SCO
 enum { PANEL_W = 600, PANEL_H = 554, ROW_TOP = 118, ROW_STEP = 54, ROW_HEIGHT = 45 };
 
 typedef struct {
-    int settings_page, selected;
+    int settings_page, selected, ex_has_operator;
     int binding_capture;wchar_t binding_message[200];
     int trophy_filter,trophy_scroll,trophy_drag;float trophy_drag_offset;
     GLuint frame, panel;
@@ -1958,7 +1971,34 @@ static const wchar_t *achievement_descriptions[12];
 static GLuint achievement_star_texture(int metal);
 static int achievement_is_unlocked(int id);
 static int achievement_count(void);
-static int menu_row_count(const PauseMenu *menu) { return menu->settings_page==6?3:menu->settings_page==1?(hotd4_special_menu()?9:10):menu->settings_page==2?10:hotd4_special_menu()?4:7; }
+/* Launcher exit codes. Settings stays in the current game process. */
+enum { EX_SETTINGS = -2, EX_QUIT = 77 };
+static const struct { const wchar_t *label; int action; } ex_pause_items[] = {
+    {L"Resume", RESUME}, {L"Settings", EX_SETTINGS}, {L"Arcade Test Menu", 76},
+    {L"Restart Arcade", 74}, {L"Main Menu", 75}, {L"Quit", EX_QUIT}
+};
+static int hotdex_has_operator(void)
+{
+    WCHAR path[MAX_PATH], module[MAX_PATH];
+    DWORD length = GetModuleFileNameW(NULL, module, MAX_PATH);
+    if (!length || length >= MAX_PATH) return 0;
+    WCHAR *slash = wcsrchr(module, L'\\');
+    if (!slash) return 0;
+    *slash = 0;
+    const WCHAR *dump = _wgetenv(L"TEA_DIR");
+    if (!dump || swprintf(path, MAX_PATH, L"%ls\\hotdex-testmenu.exe", module) < 0 ||
+        GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return 0;
+    return swprintf(path, MAX_PATH, L"%ls\\elf\\hodextestR.elf", dump) > 0 &&
+           GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
+}
+static int ex_pause_index(const PauseMenu *menu, int row)
+{
+    /* Skip Arcade Test Menu if the optional operator files are absent. */
+    return row + (!menu->ex_has_operator && row >= 2);
+}
+static int menu_row_count(const PauseMenu *menu) {
+    if (hotdex_desktop()) return (int)(sizeof ex_pause_items / sizeof *ex_pause_items) - !menu->ex_has_operator;
+    return menu->settings_page==6?3:menu->settings_page==1?(hotd4_special_menu()?9:10):menu->settings_page==2?10:hotd4_special_menu()?4:7; }
 
 static int menu_step(const PauseMenu *menu){return menu->settings_page==2?38:menu->settings_page==1?38:menu->settings_page==6?42:ROW_STEP;}
 static int menu_height(const PauseMenu *menu){return menu->settings_page==2?32:menu->settings_page==1?32:menu->settings_page==6?36:ROW_HEIGHT;}
@@ -2065,61 +2105,74 @@ static int pause_panel(PauseMenu *menu)
             pause_fill(dc, 0, 0, PANEL_W, 3, RGB(183, 56, 53));
             pause_text(dc, title, 31, 30, menu->settings_page==6?L"Gameplay":menu->settings_page == 3 ? L"Trophies" : menu->settings_page ? L"Settings" : L"Paused", white);
 
-            wchar_t hud[64], reticle[64];
-            int value = (int)lroundf(hud_custom_scale() * 100);
-            if (value) swprintf(hud, 64, L"HUD Scale     < %d%% >", value);
-            else wcscpy(hud, L"HUD Scale     < Original >");
-            swprintf(reticle, 64, L"Crosshair     < %ls >", settings()->crosshair ? L"On" : L"Off");
-            const wchar_t *main_items[] = {L"Resume", getenv("HOTD4_PRACTICE_CHAPTER") ?
-                                          L"Restart Chapter" : L"Restart Arcade", L"Settings", L"Trophies", L"High Scores", L"Photo Mode", L"Main Menu"};
-            const wchar_t *special_items[]={L"Resume",getenv("HOTD4SP_CHAPTER")?L"Restart Chapter":L"Restart Arcade",L"Settings",L"Main Menu"};
-            wchar_t sinden[64];
-            swprintf(sinden, 64, L"Sinden Border     < %ls >", sinden_border_enabled() ? L"On" : L"Off");
-            const wchar_t *styles[] = {L"Original Red",L"Blue Circle",L"Red Square",L"Name Entry (Original)"};
-            wchar_t style[80];
-            swprintf(style,80,L"Crosshair Style  < %ls >",styles[crosshair_style_get()]);
-            wchar_t size[64];
-            swprintf(size,64,L"Crosshair Size   < %d%% >",crosshair_size_get());
-            wchar_t color[64];
-            swprintf(color,64,L"Crosshair Color  < %ls >",crosshair_color_names[crosshair_color_get()]);
-            wchar_t border_width[96];swprintf(border_width,96,L"Border Width   < %ls >",sinden_width_names[sinden_border_width_index()]);
-            wchar_t score_display[96];swprintf(score_display,96,L"High Score Display  < %ls >",high_scores_enabled()?L"On":L"Off");
-            const wchar_t *settings_items[] = {hud, reticle, style, size, color, sinden, border_width, score_display, L"Gameplay...", L"Input & Graphics..."};
-            const wchar_t *special_settings[]={hud,reticle,style,size,color,sinden,border_width,L"Gameplay...",L"Input & Graphics..."};
-            wchar_t mode[96],gun1[128],gun2[128],aa[80],mouse_speed[80],smoothing[80],vsync[80];
-            swprintf(mode,96,L"Input  < %ls >",input_mode_names[input_pref_mode]);
-            input_gun_label(0,gun1,128);input_gun_label(1,gun2,128);
-            if(input_pref_aa)swprintf(aa,80,L"Anti-Aliasing  < MSAA %dx >",input_pref_aa);
-            else wcscpy(aa,L"Anti-Aliasing  < Off >");
-            swprintf(mouse_speed,80,L"Mouse Speed  < %.2fx >", (double)input_mouse_speed);
-            swprintf(smoothing,80,L"Mouse Smoothing  < %ls >", mouse_smoothing_names[input_mouse_smoothing]);
-            swprintf(vsync,80,L"V-Sync  < %ls >",input_pref_vsync?L"On":L"Off");
-            const wchar_t *input_items[]={mode,gun1,gun2,aa,mouse_speed,smoothing,vsync,L"Key Bindings...",L"Apply & Restart",L"Back"};
-            wchar_t offscreen[96],blood[96];
-            swprintf(offscreen,96,L"Lightgun Off-Screen Reload  < %ls >",gameplay_offscreen_reload()?L"On":L"Off");
-            swprintf(blood,96,L"Blood Splatter  < %ls >",gameplay_blood_splatter()?L"Enhanced":L"Original");
-            const wchar_t *gameplay_items[]={offscreen,blood,L"Back"};
-            const wchar_t *special_gameplay[]={offscreen,L"Back"};
-            const wchar_t **items=menu->settings_page==6?gameplay_items:menu->settings_page==2?input_items:menu->settings_page?(hotd4_special_menu()?special_settings:settings_items):(hotd4_special_menu()?special_items:main_items);
-            for (int i = 0; i < menu_row_count(menu); ++i) {
-                int y = ROW_TOP + i * menu_step(menu);
-                int selected = i == menu->selected;
-                pause_fill(dc, 31, y, PANEL_W - 62, menu_height(menu),
-                           selected ? RGB(116, 34, 39) : RGB(38, 38, 45));
-                if (selected) pause_fill(dc, 31, y, 3, menu_height(menu), RGB(245, 115, 93));
-                int available = menu->settings_page != 2 ||
-                    (i==1 ? (input_pref_mode>=2 && input_pref_mode<INPUT_GAMEPAD) : i==2 ? input_pref_mode==2 :
-                     (i==4 || i==5) ? (input_pref_mode==1 || input_pref_mode==4) : 1);
-                SelectObject(dc,item);
-                SetTextColor(dc,available ? white : muted);
-                RECT text_box={49,y,PANEL_W-45,y+menu_height(menu)};
-                DrawTextW(dc,items[i],-1,&text_box,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|DT_END_ELLIPSIS);
+            if (hotdex_desktop()) {
+                for (int i = 0; i < menu_row_count(menu); ++i) {
+                    int y = ROW_TOP + i * ROW_STEP;
+                    int selected = i == menu->selected;
+                    pause_fill(dc, 31, y, PANEL_W-62, ROW_HEIGHT,
+                               selected ? RGB(116,34,39) : RGB(38,38,45));
+                    if (selected) pause_fill(dc, 31, y, 3, ROW_HEIGHT, RGB(245,115,93));
+                    pause_text(dc, item, 49, y+5, ex_pause_items[ex_pause_index(menu, i)].label, white);
+                }
+                pause_text(dc, hint, 32, 490, L"Arrows / D-pad   Navigate      Enter / A   Select", muted);
+                pause_text(dc, hint, 32, 516, L"Esc / Back   Resume", muted);
+            } else {
+                wchar_t hud[64], reticle[64];
+                int value = (int)lroundf(hud_custom_scale() * 100);
+                if (value) swprintf(hud, 64, L"HUD Scale     < %d%% >", value);
+                else wcscpy(hud, L"HUD Scale     < Original >");
+                swprintf(reticle, 64, L"Crosshair     < %ls >", settings()->crosshair ? L"On" : L"Off");
+                const wchar_t *main_items[] = {L"Resume", getenv("HOTD4_PRACTICE_CHAPTER") ?
+                                              L"Restart Chapter" : L"Restart Arcade", L"Settings", L"Trophies", L"High Scores", L"Photo Mode", L"Main Menu"};
+                const wchar_t *special_items[]={L"Resume",getenv("HOTD4SP_CHAPTER")?L"Restart Chapter":L"Restart Arcade",L"Settings",L"Main Menu"};
+                wchar_t sinden[64];
+                swprintf(sinden, 64, L"Sinden Border     < %ls >", sinden_border_enabled() ? L"On" : L"Off");
+                const wchar_t *styles[] = {L"Original Red",L"Blue Circle",L"Red Square",L"Name Entry (Original)"};
+                wchar_t style[80];
+                swprintf(style,80,L"Crosshair Style  < %ls >",styles[crosshair_style_get()]);
+                wchar_t size[64];
+                swprintf(size,64,L"Crosshair Size   < %d%% >",crosshair_size_get());
+                wchar_t color[64];
+                swprintf(color,64,L"Crosshair Color  < %ls >",crosshair_color_names[crosshair_color_get()]);
+                wchar_t border_width[96];swprintf(border_width,96,L"Border Width   < %ls >",sinden_width_names[sinden_border_width_index()]);
+                wchar_t score_display[96];swprintf(score_display,96,L"High Score Display  < %ls >",high_scores_enabled()?L"On":L"Off");
+                const wchar_t *settings_items[] = {hud, reticle, style, size, color, sinden, border_width, score_display, L"Gameplay...", L"Input & Graphics..."};
+                const wchar_t *special_settings[]={hud,reticle,style,size,color,sinden,border_width,L"Gameplay...",L"Input & Graphics..."};
+                wchar_t mode[96],gun1[128],gun2[128],aa[80],mouse_speed[80],smoothing[80],vsync[80];
+                swprintf(mode,96,L"Input  < %ls >",input_mode_names[input_pref_mode]);
+                input_gun_label(0,gun1,128);input_gun_label(1,gun2,128);
+                if(input_pref_aa)swprintf(aa,80,L"Anti-Aliasing  < MSAA %dx >",input_pref_aa);
+                else wcscpy(aa,L"Anti-Aliasing  < Off >");
+                swprintf(mouse_speed,80,L"Mouse Speed  < %.2fx >", (double)input_mouse_speed);
+                swprintf(smoothing,80,L"Mouse Smoothing  < %ls >", mouse_smoothing_names[input_mouse_smoothing]);
+                swprintf(vsync,80,L"V-Sync  < %ls >",input_pref_vsync?L"On":L"Off");
+                const wchar_t *input_items[]={mode,gun1,gun2,aa,mouse_speed,smoothing,vsync,L"Key Bindings...",L"Apply & Restart",L"Back"};
+                wchar_t offscreen[96],blood[96];
+                swprintf(offscreen,96,L"Lightgun Off-Screen Reload  < %ls >",gameplay_offscreen_reload()?L"On":L"Off");
+                swprintf(blood,96,L"Blood Splatter  < %ls >",gameplay_blood_splatter()?L"Enhanced":L"Original");
+                const wchar_t *gameplay_items[]={offscreen,blood,L"Back"};
+                const wchar_t *special_gameplay[]={offscreen,L"Back"};
+                const wchar_t **items=menu->settings_page==6?gameplay_items:menu->settings_page==2?input_items:menu->settings_page?(hotd4_special_menu()?special_settings:settings_items):(hotd4_special_menu()?special_items:main_items);
+                for (int i = 0; i < menu_row_count(menu); ++i) {
+                    int y = ROW_TOP + i * menu_step(menu);
+                    int selected = i == menu->selected;
+                    pause_fill(dc, 31, y, PANEL_W - 62, menu_height(menu),
+                               selected ? RGB(116, 34, 39) : RGB(38, 38, 45));
+                    if (selected) pause_fill(dc, 31, y, 3, menu_height(menu), RGB(245, 115, 93));
+                    int available = menu->settings_page != 2 ||
+                        (i==1 ? (input_pref_mode>=2 && input_pref_mode<INPUT_GAMEPAD) : i==2 ? input_pref_mode==2 :
+                         (i==4 || i==5) ? (input_pref_mode==1 || input_pref_mode==4) : 1);
+                    SelectObject(dc,item);
+                    SetTextColor(dc,available ? white : muted);
+                    RECT text_box={49,y,PANEL_W-45,y+menu_height(menu)};
+                    DrawTextW(dc,items[i],-1,&text_box,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|DT_END_ELLIPSIS);
+                }
+                pause_text(dc, hint, 32, 515, menu->settings_page == 2 ?
+                           input_pref_mode==INPUT_GAMEPAD ? L"Gamepad: stick aims. RT/A shoots. X/LB reloads. Restart to apply." : input_pref_mode>=3 ? L"P1: gun buttons. P2: mouse / shooting keys. Restart to apply." :
+                           L"Mouse tuning is live. Restart to apply input mode, MSAA or V-sync." : menu->settings_page ?
+                           L"Arrow keys to adjust     Enter to select     Esc to go back" :
+                           L"Arrow keys or mouse     Enter to select     Esc to resume", muted);
             }
-            pause_text(dc, hint, 32, 515, menu->settings_page == 2 ?
-                       input_pref_mode==INPUT_GAMEPAD ? L"Gamepad: stick aims. RT/A shoots. X/LB reloads. Restart to apply." : input_pref_mode>=3 ? L"P1: gun buttons. P2: mouse / shooting keys. Restart to apply." :
-                       L"Mouse tuning is live. Restart to apply input mode, MSAA or V-sync." : menu->settings_page ?
-                       L"Arrow keys to adjust     Enter to select     Esc to go back" :
-                       L"Arrow keys or mouse     Enter to select     Esc to resume", muted);
         }
         GdiFlush();
 
@@ -2422,6 +2475,26 @@ static void pause_draw(PauseMenu *menu)
     SDL_GL_SwapWindow(g_win.win);
 }
 
+/* Repaint the same unmodified scene on both sides of the swap. A game
+ * frame after resume may only update part of the window. */
+static void hotdex_restore_frame(PauseMenu *menu)
+{
+    int w,h;
+    SDL_GL_GetDrawableSize(g_win.win,&w,&h);
+    if (w<1 || h<1) return;
+    glViewport(0,0,w,h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0,w,h,0,-1,1);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glActiveTexture(GL_TEXTURE0);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D,menu->frame);
+    glColor4f(1,1,1,1);
+    pause_quad(0,0,w,h,1);
+}
+
 static void pause_set_hud(int delta)
 {
     int index = 0;
@@ -2450,7 +2523,14 @@ static void pause_set_hud(int delta)
 static int hotd4_pause_loop(int w, int h)
 {
     if (w <= 0 || h <= 0) return PAUSE_UNAVAILABLE;
+    const int ex = hotdex_desktop();
+    if (ex) {
+        alsa_pause_output(1);
+        host_guest_clock_pause(1);
+        host_audio_pause_devices(1);
+    }
     PauseMenu menu = {0};menu.binding_capture=-1;
+    if (ex) menu.ex_has_operator = hotdex_has_operator();
     menu.frame_width = w;
     menu.frame_height = h;
     GLint program, read_fbo, draw_fbo, unpack;
@@ -2512,15 +2592,17 @@ static int hotd4_pause_loop(int w, int h)
         SDL_SetWindowGrab(g_win.win, SDL_FALSE);
         SDL_ShowCursor(SDL_ENABLE);
         raw_suspended=1;raw_release();
-        host_guest_clock_pause(1);
-        host_audio_pause_devices(1);
-        fprintf(stderr, "[pause] opened at frame %u\n", g_frame);
+        if (!ex) {
+            host_guest_clock_pause(1);
+            host_audio_pause_devices(1);
+        }
+        fprintf(stderr, "[%s] opened at frame %u\n", ex ? "hotdex-pause" : "pause", g_frame);
         pause_draw(&menu);
         for (;;) {
             SDL_Event event;
             if (!SDL_WaitEventTimeout(&event, 50)) continue;
             int activate = 0, delta = 0, redraw = 0;
-            if (event.type == SDL_QUIT) { action = MAIN_MENU; break; }
+            if (event.type == SDL_QUIT) { action = ex ? EX_QUIT : MAIN_MENU; break; }
             if (event.type == SDL_CONTROLLERDEVICEADDED || event.type == SDL_CONTROLLERDEVICEREMOVED)
                 pad_event(&event);
             if (input_gamepad_active && event.type==SDL_CONTROLLERBUTTONDOWN) {
@@ -2681,6 +2763,14 @@ static int hotd4_pause_loop(int w, int h)
                     redraw = 1;
                 }
             } else if (activate) {
+                if (ex) {
+                    action = ex_pause_items[ex_pause_index(&menu, menu.selected)].action;
+                    if (action == EX_SETTINGS) {
+                        hotdex_restore_frame(&menu);
+                        action = hotdex_settings_loop(w,h);
+                    }
+                    break;
+                }
                 if(hotd4_special_menu() && menu.selected==3){action=MAIN_MENU;break;}
                 if (menu.selected == PHOTO_MODE) {
                     menu.photo = menu.photo_guide = 1;
@@ -2703,13 +2793,23 @@ static int hotd4_pause_loop(int w, int h)
         }
         photo_stop_drag(&menu);
         raw_suspended=0;raw_release();
-        host_audio_pause_devices(0);
-        host_guest_clock_pause(0);
-        fprintf(stderr, "[pause] closed at frame %u (action %d)\n", g_frame, action);
+        if (!ex) {
+            host_audio_pause_devices(0);
+            host_guest_clock_pause(0);
+        }
+        if (ex && action == RESUME) {
+            hotdex_restore_frame(&menu);
+            SDL_GL_SwapWindow(g_win.win);
+            hotdex_restore_frame(&menu);
+        }
+        fprintf(stderr, "[%s] closed at frame %u (action %d)\n", ex ? "hotdex-pause" : "pause", g_frame, action);
         SDL_SetWindowGrab(g_win.win, grab);
         SDL_SetRelativeMouseMode(relative);
         if (cursor >= 0) SDL_ShowCursor(cursor);
-        SDL_FlushEvent(SDL_MOUSEMOTION);
+        if (ex) {
+            SDL_PumpEvents();
+            SDL_FlushEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL);
+        } else SDL_FlushEvent(SDL_MOUSEMOTION);
         g_held = g_pad_held = g_cab_latch = 0;
         if(input_gamepad_active)gamepad_clear();
         g_buttons = 0;
@@ -2731,6 +2831,7 @@ static int hotd4_pause_loop(int w, int h)
     glPopAttrib();
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)unpack);
     glUseProgram((GLuint)program);
+    if (ex && action <= RESUME) ex_resume_pending = 1;
     return action;
 }
 #include "hotdex_pause.h"
@@ -2810,19 +2911,16 @@ static void frame_gl(void *arg)
 #ifdef HOTD4_DESKTOP_PAUSE
         if (g_pause_requested) {
             g_pause_requested = 0;
-            if(hotdex_desktop()){
-                int ex_action=hotdex_pause_loop(win_w,win_h);
-                if(ex_action)exit(ex_action==77?0:ex_action);
-                if(fb)glBindFramebuffer(GL_FRAMEBUFFER,(GLuint)fb);
-                return;
-            }
             int action = hotd4_pause_loop(win_w, win_h);
-            if (action == RESTART) exit(74);
-            if (action == MAIN_MENU) exit(0);
+            if (hotdex_desktop()) {
+                if (action > 0) exit(action == EX_QUIT ? 0 : action);
+            } else {
+                if (action == RESTART) exit(74);
+                if (action == MAIN_MENU) exit(0);
+            }
             if (action == RESUME) {
-                /* The modal loop presented its own frames. The guest supplies
-                 * a fresh back buffer on its next swap. */
                 if (fb) glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fb);
+                if (hotdex_desktop()) stereo_frame_begin();
                 return;
             }
         }
