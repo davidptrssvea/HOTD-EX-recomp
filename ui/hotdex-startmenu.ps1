@@ -135,6 +135,8 @@ function Show-HotdexStartMenu {
         $ui.MouseGrab.IsChecked=[bool]$s.mouse_grab;$ui.LeaveReload.IsChecked=[bool]$s.leave_reload
         $ui.AudioEnabled.IsChecked=!$s.muted;$ui.Volume.Value=$s.volume;$ui.VolumeValue.Text=([string][int]$s.volume)+'%'
         $session.Bindings=Get-HotdexBindings $RecompDir;$session.Capture=$null;& $refreshBindings
+        $latencyPath = Join-Path $RecompDir 'low-latency.txt'
+    $ui.LowLatency.IsChecked = [IO.File]::Exists($latencyPath) -and [IO.File]::ReadAllText($latencyPath).Trim() -eq '1'
         $extra=Get-HotdexInputPreferences $RecompDir $s;& $selectOption $ui.VSync $extra.VSync;& $selectOption $ui.InputMode $extra.Mode;& $selectOption $ui.BorderWidth $extra.Width;$ui.Sinden.IsChecked=[string]$extra.Border -eq '1';& $refreshDevices $extra.Gun1 $extra.Gun2
         & $updateGrab;$ui.SettingsStatus.Text='';$ui.ControlSummaryText.Text=Get-HotdexControlSummary $ini
     }
@@ -150,6 +152,7 @@ function Show-HotdexStartMenu {
                 leave_reload=[int][bool]$ui.LeaveReload.IsChecked;muted=[int](!$ui.AudioEnabled.IsChecked);volume=[int]$ui.Volume.Value}
             foreach($row in $script:HotdexControlRows | Select-Object -First 11){$code=$session.Bindings[$row[0]];$v[$row[0]]=if($code -lt 0){'mouse'+(-$code)}else{$code}}
             $v.raw_mouse=[int]([int]$ui.InputMode.SelectedItem.Tag -eq 1)
+            [IO.File]::WriteAllText((Join-Path $RecompDir 'low-latency.txt'),[string][int]$ui.LowLatency.IsChecked)
             Write-HotdexInputPreferences $RecompDir @{Mode=$ui.InputMode.SelectedItem.Tag;Gun1=$ui.Gun1.SelectedItem.Tag;Gun2=$ui.Gun2.SelectedItem.Tag;Border=[int][bool]$ui.Sinden.IsChecked;Width=$ui.BorderWidth.SelectedItem.Tag;AA=$v.aa;VSync=$ui.VSync.SelectedItem.Tag;Offscreen=$v.leave_reload;Speed=$v.mouse_sens} $session.Bindings
             foreach($name in $arcadeProfiles.Keys){
                 [IO.File]::WriteAllText((Join-Path $RecompDir $arcadeProfiles[$name]),[string][int][bool]$ui[$name].IsChecked)
@@ -201,6 +204,14 @@ function Show-HotdexStartMenu {
       $ui.Play.Content='Resume';$ui.RestartArcade.Visibility='Visible';$ui.ReturnMain.Visibility='Visible';$ui.RestartNotice.Visibility='Visible';$ui.SavePlay.Visibility='Collapsed';$ui.CollectionCaption.Text='PAUSED';$ui.ControlFooter.Text='The game clock and audio are paused. Save, then Resume or Restart Arcade.'
       if($GameWindow){$bounds=[HotdexPlatform]::Bounds([intptr]$GameWindow);if($bounds){$window.Left=$bounds[0];$window.Top=$bounds[1];$window.Width=$bounds[2];$window.Height=$bounds[3]};$owner=[Windows.Interop.WindowInteropHelper]::new($window);$owner.Owner=[intptr]$GameWindow}
     }
+    $window.FindName('CoffeeLink').Add_Click({
+        try {
+            $link = [Diagnostics.ProcessStartInfo]::new('https://ko-fi.com/sveakungen')
+            $link.UseShellExecute = $true
+            [void][Diagnostics.Process]::Start($link)
+        } catch { [void][Windows.MessageBox]::Show('Could not open Ko-fi in your browser.', 'Ko-fi') }
+    })
+    if ($InGame) { $window.FindName('CoffeeLink').Visibility = 'Collapsed' }
     $ui.Play.Add_Click({& $startGame});$ui.Quit.Add_Click({if($InGame){$session.Result=77};$window.Close()})
     $ui.Options.Add_Click({& $loadSettings;& $showPage 'OptionsPage';[void]$ui.Resolution.Focus()})
     $ui.ArcadeOpen.Add_Click({& $showPage 'ArcadePage';[void]$ui.FreePlay.Focus()})

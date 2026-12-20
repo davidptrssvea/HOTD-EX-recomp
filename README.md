@@ -1,5 +1,9 @@
 # The House of the Dead EX Windows Local Builder
 
+## Support the project
+
+Enjoying The House of the Dead EX? If you'd like to help me keep testing controls and fine-tuning the minigames, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
+
 ## Gamepad
 
 Choose **Gamepad (P1 + P2)** in **Settings → Input Devices** and save. The first controller is assigned to P1 and the second to P2. Either stick aims. **RT / A** shoots, **X / LB** reloads, **LT / B** presses the pedal and **Menu / Start** joins. Click the left stick to insert a credit. **View / Back** opens the pause menu, where the D-pad navigates and **A** selects.

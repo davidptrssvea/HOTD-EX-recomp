@@ -24,11 +24,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "c404f0a8ffa01ae1ac71ef0b09611df735185ff8488e8680f212a50e48add22e"
+      "sha256": "4190e307e66a2531ce23ec99cb5e110bface61ee2ac60272dc7546de818a759f"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "e94ad775168ba19838b764ac4960828af637ca30ba984828a46526f8e567116b"
+      "sha256": "ba0fbafeff9444982d55d90fc6965cade60a3c560c62d272f44b9e559ebc1ce1"
     },
     {
       "path": "Setup.cmd",
@@ -676,7 +676,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "0b703d0e2ae86cc2c58e3d929682a1aaa1a14faf71cb18677621c5f18bf641d7"
+      "sha256": "53628dc710eb2f9217fc6b4691561060a422f8cde4855f9069202f86240abcb3"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
@@ -1060,7 +1060,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "61aa87e6a4aaeb34d36d339452a3f22e721ab85bbf55adc98edcf8311809e0b8"
+      "sha256": "9b5fb32fd63a520f01e1ff924f50c58a6568db85c65dc26f003fcbdc16c4905a"
     },
     {
       "path": "ui/hotd-game-library.ps1",
@@ -1084,11 +1084,11 @@
     },
     {
       "path": "ui/hotdex-menu.xaml",
-      "sha256": "c7bdefb8de9324741234d745522a635d27231c09122628955435648ad34b8fac"
+      "sha256": "d5e21b10b53361bd22616192e2f8530a068eb0c1b1758cc1fb212db7203b4b6b"
     },
     {
       "path": "ui/hotdex-startmenu.ps1",
-      "sha256": "43e36a743d7c9208ea79e2714686c69688b9c721ad2e704ce120e0a48987da0d"
+      "sha256": "d291141f5c85bc6d1370cb9c4ebb586ca3d5ddea7f4c1ce18ecf0b80c25011d2"
     },
     {
       "path": "ui/lindbergh.ini",

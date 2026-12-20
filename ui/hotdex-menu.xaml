@@ -182,7 +182,7 @@
     <TextBlock Text="Graphics" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12"/>
     <Label Content="Anti-Aliasing" Foreground="#F0EFEB" FontSize="15" Padding="0"/>
     <ComboBox Name="AntiAliasing" Height="38" Margin="0,5,0,16" AutomationProperties.Name="Anti-Aliasing"/>
-    <Label Content="V-Sync" Foreground="#F0EFEB" FontSize="15" Padding="0"/>
+    <DockPanel><CheckBox DockPanel.Dock="Right" Name="LowLatency" Content="Low Latency Mode" Foreground="#F0EFEB" VerticalAlignment="Center" ToolTip="Sample controls again just before the game reads them. Desktop only. Restart the game to apply."/><Label Content="V-Sync" Foreground="#F0EFEB" FontSize="15" Padding="0"/></DockPanel>
     <ComboBox Name="VSync" Height="38" Margin="0,5,0,16" AutomationProperties.Name="V-Sync" ToolTip="Restart Arcade to apply. VR uses headset timing."/>
     <Label Content="Anisotropic Filtering" Foreground="#F0EFEB" FontSize="15" Padding="0"/>
     <ComboBox Name="Filtering" Height="38" Margin="0,5,0,22" AutomationProperties.Name="Anisotropic Filtering"/>
@@ -233,6 +233,28 @@
     <Button Name="BindingsBack" Content="Back" Height="40" FontSize="17"/>
    </StackPanel>
   </StackPanel>
+  <Button Name="CoffeeLink" IsTabStop="False" Style="{x:Null}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+          Margin="0,0,74,16" Height="34" Width="166" Cursor="Hand" FontFamily="Segoe UI" FontSize="14"
+          ToolTip="Support this project on Ko-fi" AutomationProperties.Name="Buy me a coffee on Ko-fi" Visibility="{Binding ElementName=MainPage, Path=Visibility}">
+      <Button.Template>
+          <ControlTemplate TargetType="Button">
+              <Border x:Name="CoffeeFrame" CornerRadius="7" BorderThickness="1" BorderBrush="#80F07460" Background="#E2191820">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Path Stroke="#F07460" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,9,0"
+                            Data="M1,4 H13 V9 Q13,14 7,14 Q1,14 1,9 Z M13,5 H15 A2.5,2.5 0 0 1 15,10 H13 M0,16 H15 M5,0 V2 M9,0 V2"/>
+                      <TextBlock Text="Buy me a coffee" Foreground="#F6EDE7" FontWeight="SemiBold"/>
+                  </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="CoffeeFrame" Property="BorderBrush" Value="#F07460"/>
+                      <Setter TargetName="CoffeeFrame" Property="Background" Value="#FF39303B"/>
+                  </Trigger>
+                  <Trigger Property="IsPressed" Value="True"><Setter TargetName="CoffeeFrame" Property="Opacity" Value="0.75"/></Trigger>
+              </ControlTemplate.Triggers>
+          </ControlTemplate>
+      </Button.Template>
+  </Button>
   <TextBlock Name="InstalledVersion" FontSize="15" Foreground="#D0C7C2" HorizontalAlignment="Left"
              VerticalAlignment="Bottom" Margin="74,0,0,26" Visibility="Collapsed"/>
  </Grid></Viewbox>
