@@ -1,7 +1,8 @@
-# HOTD EX v1.1.10
+# HOTD EX v1.1.11
 
-**Low Latency Mode** is now available on Windows desktop. Open the launcher's input settings, tick **Low Latency Mode** next to V-Sync, save and restart the game. The choice is saved and defaults to off. VR timing is unchanged.
+- Pause and Resume now run in the game window. The paused frame stays visible during the transition, and playback resumes after the frame is restored. Settings remains available from the pause menu.
+- Pausing also stops the six-channel audio queue, keeping cutscene audio in sync with the picture.
+- Fixed a thin green line along the edges of upscaled movies without cropping the picture or changing the aspect ratio.
+- The Windows launcher now includes an optional Buy me a coffee button.
 
-The runtime checks for fresh input just before the game reads the cabinet controls. Median time from a scheduled simulated mouse press to that read fell from **12.3 ms to 8.3 ms** in our local test (87 presses with the mode off, 87 with it on, targeting 60 fps). This measures software input timing only. Physical light gun and display latency are outside the test.
-
-Use the built-in updater or download the Local Builder ZIP. You still need your own arcade dump.
+Use the built-in updater or extract the Local Builder ZIP and run **Setup.cmd**. These fixes target Windows desktop play. The download contains no game data. You need your own supported arcade dump.

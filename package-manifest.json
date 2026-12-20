@@ -28,7 +28,7 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "ba0fbafeff9444982d55d90fc6965cade60a3c560c62d272f44b9e559ebc1ce1"
+      "sha256": "723bef24e08c11e67eb470bee87dba72cbf5031f521df2f950e272c7e73efda0"
     },
     {
       "path": "Setup.cmd",
@@ -48,7 +48,7 @@
     },
     {
       "path": "source/games/hotdex/src/host.c",
-      "sha256": "88db0b628f6d52935031ed67c1749f7d77c630daedfce608284010222c616155"
+      "sha256": "f640fab8617bfeadde3b0ae9e38e3de6c1988b2c44f3da449f46623a3645605c"
     },
     {
       "path": "source/games/hotdex/src/skip_media.h",
@@ -604,7 +604,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_alsa.c",
-      "sha256": "fceef8ce7732c90d25e82d854e38ad9ce94e92a314936732c68507136f68721b"
+      "sha256": "aec3f5c0db099d591fa93646c660ddf22aa26d0748f438bed1716829469c2330"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_cg.c",
@@ -676,7 +676,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "53628dc710eb2f9217fc6b4691561060a422f8cde4855f9069202f86240abcb3"
+      "sha256": "e474e1ea45273633cfdb2ece4f32416af12496e1c9b45fe4aa1ca71b94670834"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
@@ -704,7 +704,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hotdex_pause.h",
-      "sha256": "d5d813b5a7b512aba75b9ddbf204611e95cc4e8c746f7f923d81ec54de36efd0"
+      "sha256": "1c0408b32b67fc6725cd52d0de1c554feab9f9d4b15f01e909d4bd66ced598aa"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hud_widen.c",
@@ -716,7 +716,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/lindbergh_rt.h",
-      "sha256": "6ca503efd8202cc0000f32b3bc51030475b55e8034e09e2c652052fc6de30057"
+      "sha256": "cb57065e2614ae3b53d1b18a4470472a4ed46669c2a1f00216b8a16bd2750b69"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/mouse_shake.h",
@@ -1060,7 +1060,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "9b5fb32fd63a520f01e1ff924f50c58a6568db85c65dc26f003fcbdc16c4905a"
+      "sha256": "9395b5790d467c344bc59a358d728c141cb6da055b4a53c6adf4cd4170b91f81"
     },
     {
       "path": "ui/hotd-game-library.ps1",
