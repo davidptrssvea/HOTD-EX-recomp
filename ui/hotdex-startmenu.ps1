@@ -244,6 +244,165 @@ function Show-HotdexStartMenu {
         [void](Add-Hotd4GameSwitcher $window $ui.MainPage $RecompDir EX $ui.Play $ui.Options)
         Add-HotdUpdater $window $ui.MainPage $RecompDir EX
     }
+function Set-ArcadeHome($Window,$Artwork) {
+    $panel=$Window.FindName('MainPage')
+    $page=[Windows.Markup.XamlReader]::Parse(@'
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#101114" TextElement.Foreground="#FAFAFC" TextElement.FontFamily="Segoe UI">
+    <Grid.Resources>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Background" Value="#2B2D34"/>
+            <Setter Property="Foreground" Value="#F6F6F8"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="#555761"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="8"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FFD2E7"/>
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.84"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FFF2E8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D7D8E0"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+        </Style>
+        <Style x:Key="Key" TargetType="Border">
+            <Setter Property="Background" Value="#25272E"/>
+            <Setter Property="BorderBrush" Value="#434650"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+        </Style>
+    </Grid.Resources>
+    <Grid>
+        <Viewbox x:Name="HomeContent" Stretch="Uniform">
+            <Canvas Width="1080" Height="694" Background="#101114">
+                <Border Width="1080" Height="73" Background="#15161B" BorderBrush="#34363D" BorderThickness="0,0,0,1"/>
+                <StackPanel Canvas.Left="31" Canvas.Top="18" Orientation="Horizontal">
+                    <Path Fill="#CB377A" Margin="0,4,-7,0" Data="M0,0 H10 L21,15 10,30 H0 L11,15 Z"/>
+                    <Path Fill="#FF82BB" Margin="0,4,-7,0" Data="M0,0 H10 L21,15 10,30 H0 L11,15 Z"/>
+                    <Path Fill="#FFD2E7" Margin="0,4,13,0" Data="M0,0 H10 L21,15 10,30 H0 L11,15 Z"/>
+                    <StackPanel>
+                        <TextBlock Text="HOTD EX" FontSize="20" FontFamily="Segoe UI Black"/>
+                        <TextBlock Text="A R C A D E" FontSize="11" Foreground="#FF82BB"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="Navigation" Orientation="Horizontal" Canvas.Left="210" Canvas.Top="13" Height="47">
+                    <TextBlock Text="&#9655;   Play" Width="96" TextAlignment="Center" FontSize="16" VerticalAlignment="Center" Foreground="#FF82BB"/>
+                </StackPanel>
+                <Rectangle Canvas.Left="216" Canvas.Top="70" Height="3" Width="84" Fill="#FF82BB"/>
+                <StackPanel x:Name="Exit" Canvas.Right="28" Canvas.Top="13"/>
+                <Grid Canvas.Left="32" Canvas.Top="95" Width="1016" Height="390">
+                    <Grid.Clip><RectangleGeometry Rect="0,0,1016,390" RadiusX="17" RadiusY="17"/></Grid.Clip>
+                    <Rectangle Fill="#252731"/>
+                    <Image x:Name="BackgroundShot" Stretch="UniformToFill"/>
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF24212A" Offset="0"/>
+                                <GradientStop Color="#F81C1D22" Offset="0.30"/>
+                                <GradientStop Color="#001C1D22" Offset="0.57"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Border BorderBrush="#60535B" BorderThickness="1" CornerRadius="17"/>
+                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="29,29,0,0" Width="306">
+                        <TextBlock x:Name="HomeType" Text="ARCADE  /  LOCAL PLAY" FontWeight="SemiBold" Foreground="#FFD2E7" FontSize="12"/>
+                        <TextBlock Text="The House of&#10;the Dead EX" FontSize="27" FontFamily="Segoe UI Black" TextWrapping="Wrap" Height="96" Margin="0,6,0,12"/>
+                        <StackPanel x:Name="Start"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="ARCADE TOOLS" Canvas.Left="34" Canvas.Top="509" Foreground="#FF82BB" FontSize="13" FontWeight="SemiBold"/>
+                <StackPanel x:Name="Tools" Orientation="Horizontal" Canvas.Left="32" Canvas.Top="541"/>
+                <Rectangle Width="1016" Height="1" Canvas.Left="32" Canvas.Top="619" Fill="#373A42"/>
+                <TextBlock Canvas.Left="34" Canvas.Top="645" Text="Arrow keys    Navigate         Enter    Select         Esc    Back" FontSize="15" Foreground="#BBBDCA"/>
+                <StackPanel x:Name="Support" Canvas.Right="32" Canvas.Top="637"/>
+            </Canvas>
+        </Viewbox>
+    </Grid>
+</Grid>
+'@)
+    if($Artwork -and [IO.File]::Exists($Artwork)){
+        try {
+            $image=[Windows.Media.Imaging.BitmapImage]::new()
+            $image.BeginInit()
+            $image.CacheOption='OnLoad'
+            $image.UriSource=[Uri]::new($Artwork)
+            $image.EndInit()
+            $page.FindName('BackgroundShot').Source=$image
+        } catch {Write-Verbose $_.Exception.Message}
+    }
+    # Keep the original controls, keyboard handlers and dynamic updater labels.
+    $buttons=@($panel.Children | Where-Object {$_ -is [Windows.Controls.Button]})
+    foreach($btn in $buttons){
+        if($btn.Name -and !$Window.FindName($btn.Name)){
+            $Window.RegisterName($btn.Name,$btn)
+        }
+        $panel.Children.Remove($btn)
+        $slot='Tools'
+        $btn.Style=$page.FindResource('Action')
+        $btn.Padding='14,0'
+        $btn.Margin='0,0,10,0'
+        $btn.Height=54
+        $btn.MinWidth=152
+        $btn.HorizontalAlignment='Stretch'
+        if($btn.Name -in 'Play','Arcade','GameLibrary'){
+            $slot='Start'
+            $btn.Height=62
+            $btn.Margin='0,0,0,12'
+            if($btn.Name -ne 'GameLibrary'){
+                $btn.Background='#FF82BB'
+                $btn.Foreground='#101114'
+                $btn.FontSize=19
+                $btn.BorderBrush='#FF82BB'
+            }
+        } elseif($btn.Name -in 'Options','Quit','Updates'){
+            $slot=if($btn.Name -eq 'Quit'){'Exit'}else{'Navigation'}
+            $btn.Style=$page.FindResource('Nav')
+            $btn.Height=46
+            $btn.MinWidth=88
+        }
+        [void]$page.FindName($slot).Children.Add($btn)
+    }
+    $coffee=$Window.FindName('CoffeeLink')
+    if($coffee){
+        $coffee.Parent.Children.Remove($coffee)
+        $coffee.Margin='0'
+        [void]$page.FindName('Support').Children.Add($coffee)
+    }
+    $binding=[Windows.Data.Binding]::new('Visibility')
+    $binding.Source=$panel
+    [void]$page.SetBinding([Windows.UIElement]::VisibilityProperty,$binding)
+    $frame=$Window.FindName('SindenFrame')
+    [void]$Window.Content.Children.Add($page)
+    if($frame){[Windows.Controls.Panel]::SetZIndex($frame,100)}
+}
+    if(!$InGame){Set-ArcadeHome $window $background}
     if($Inspect){& $Inspect $window $ui $showPage $saveSettings $loadSettings;if($InGame){return [int]$session.Result};return}
     $focusFirstControl={if($session.Page -eq 'MainPage'){[void]$ui.Play.Focus()}else{[void]$ui.Resolution.Focus()}}
     if($InGame){$window.Add_Loaded($focusFirstControl)}else{$window.Add_ContentRendered($focusFirstControl)}

@@ -15,7 +15,12 @@ function global:Get-HotdLibrarySpec([string]$Game) {
     }
 }
 
+function global:Test-HotdPortable {
+    [IO.File]::Exists((Join-Path (Split-Path $PSScriptRoot -Parent) 'portable.flag'))
+}
+
 function global:Get-HotdLibraryPath {
+    if(Test-HotdPortable){return Join-Path (Split-Path $PSScriptRoot -Parent) 'Local/game-library.json'}
     Join-Path $env:LOCALAPPDATA 'HOTD4-Launcher/game-library.json'
 }
 
@@ -38,7 +43,13 @@ function global:Read-Hotd4Library([string]$LibraryFile=(Get-HotdLibraryPath)) {
     if ($data -and $data.Version -eq 1) {
         foreach ($game in Get-HotdLibraryGames) {
             $property=$data.PSObject.Properties[$game]
-            if ($property -and $property.Value -is [string]) { $result[$game]=$property.Value }
+            if ($property -and $property.Value -is [string]) {
+                $value=$property.Value
+                if ((Test-HotdPortable) -and $value.StartsWith('./')) {
+                    $value=[IO.Path]::GetFullPath((Join-Path (Split-Path $LibraryFile -Parent) $value))
+                }
+                $result[$game]=$value
+            }
         }
     }
     return $result
@@ -55,7 +66,9 @@ function global:Test-HotdLibraryData([string]$Root,[string]$Game) {
     switch ($Game) {
         Normal {
             $config=Join-Path $Root 'dump-path.txt'
-            if ([IO.File]::Exists($config)) {
+            if ([IO.File]::Exists((Join-Path $Root 'game/disk0/elf/hod4M.elf'))) {
+                $dump=Join-Path $Root 'game/disk0'
+            } elseif ([IO.File]::Exists($config)) {
                 $dump=[IO.File]::ReadAllText($config).Trim()
                 if (![IO.Path]::IsPathRooted($dump)) { return $false }
             } elseif ([IO.File]::Exists((Join-Path $Root 'Spela HOTD4 i 4K.cmd'))) {
@@ -127,6 +140,16 @@ function global:Register-Hotd4Installation {
         if ($data[$Game] -ceq $installation.App) { return }
         $data.Version=1
         $data[$Game]=$installation.App
+        if(Test-HotdPortable){
+            $base=[Uri]::new($LibraryFile)
+            foreach($key in Get-HotdLibraryGames){
+                if(!$data[$key] -or ![IO.Path]::IsPathRooted($data[$key])){continue}
+                $relative=$base.MakeRelativeUri([Uri]::new($data[$key]))
+                if(!$relative.IsAbsoluteUri){
+                    $data[$key]='./'+[Uri]::UnescapeDataString($relative.OriginalString)
+                }
+            }
+        }
         [IO.File]::WriteAllText($pending,($data | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
         if ([IO.File]::Exists($LibraryFile)) {
             [IO.File]::Replace($pending,$LibraryFile,[NullString]::Value)
@@ -142,7 +165,7 @@ function global:Get-HotdLibraryInstallations {
           [string]$LibraryFile=(Get-HotdLibraryPath))
     $current=Resolve-Hotd4Installation $RecompDir $CurrentGame
     $saved=Read-Hotd4Library $LibraryFile
-    $legacy=Read-Hotd4Library (Join-Path $env:LOCALAPPDATA 'HOTD4-Launcher/installations.json')
+    $legacy=if(Test-HotdPortable){@{}}else{Read-Hotd4Library (Join-Path $env:LOCALAPPDATA 'HOTD4-Launcher/installations.json')}
     $nearby=@($RecompDir)
     if ($current) {
         $nearby+=@($current.Root,(Split-Path $current.Root -Parent))
@@ -152,7 +175,7 @@ function global:Get-HotdLibraryInstallations {
 
     foreach ($game in Get-HotdLibraryGames) {
         if ($game -eq $CurrentGame -and $current) { $current; continue }
-        $history=Read-HotdLibraryFile (Join-Path $env:LOCALAPPDATA ('HOTD-Setup/'+$game+'.json'))
+        $history=if(Test-HotdPortable){@{}}else{Read-HotdLibraryFile (Join-Path $env:LOCALAPPDATA ('HOTD-Setup/'+$game+'.json'))}
         $remembered=if ($history -and $history.Format -eq 1 -and $history.Edition -ceq $game) { $history.InstallDir }
         foreach ($candidate in @($saved[$game],$legacy[$game],$remembered)+$nearby) {
             $installation=Resolve-Hotd4Installation $candidate $game

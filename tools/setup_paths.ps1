@@ -44,30 +44,45 @@ function Select-BuilderSetupFolder([string]$Description,[string]$SelectedPath) {
 function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$InstallDir) {
     Add-Type -AssemblyName System.Windows.Forms,System.Drawing
     $form=[Windows.Forms.Form]::new()
-    $title=switch($Edition){Normal{'HOTD4'} Special{'HOTD4 Special'} EX{'HOTD EX'}}
+    $title=switch($Edition){Normal{'HOTD4'} Special{'HOTD4 Special'} EX{'HOTD EX'} Scarlet{'Scarlet Dawn'}}
     $form.Text="$title Setup - folders";$form.StartPosition='CenterScreen'
-    $form.ClientSize=[Drawing.Size]::new(690,266);$form.MinimumSize=[Drawing.Size]::new(620,305)
+    $form.ClientSize=[Drawing.Size]::new(690,343);$form.MinimumSize=[Drawing.Size]::new(658,382)
     $form.AutoScaleMode='Dpi';$form.Font=[Drawing.Font]::new('Segoe UI',10)
-    $intro=[Windows.Forms.Label]::new();$intro.Text='Confirm your folders, or use Browse to select different locations.'
+    $intro=[Windows.Forms.Label]::new();$intro.Text=">>>  $title   /   SETUP"
+    $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#101114')
+    $form.ForeColor=[Drawing.Color]::WhiteSmoke
+    $accent=[Drawing.ColorTranslator]::FromHtml(@{Normal='#69E4BD';Special='#FFB14F';EX='#FF82BB';Scarlet='#FF695D'}[$Edition])
+    $intro.Font=[Drawing.Font]::new('Segoe UI',14,[Drawing.FontStyle]::Bold)
+    $intro.ForeColor=$accent
     $intro.SetBounds(18,16,650,28);$intro.Anchor='Top,Left,Right';$form.Controls.Add($intro)
     $controls=@{Form=$form}
     $browseFolder=${function:Select-BuilderSetupFolder}
     $row=0
     foreach($key in 'DumpPath','InstallDir') {
-        $y=54+$row*72
-        $label=[Windows.Forms.Label]::new();$label.Text=if($key -eq 'DumpPath'){'Your extracted arcade dump'}else{'Recomp installation folder (existing or new)'}
+        $y=72+$row*72
+        $label=[Windows.Forms.Label]::new();$label.Text=if($key -eq 'DumpPath'){'01    Extracted arcade dump   /   Drop a folder or browse'}else{'02    Installation folder'}
         $label.SetBounds(18,$y,640,23);$label.Anchor='Top,Left,Right';$form.Controls.Add($label)
         $text=[Windows.Forms.TextBox]::new();$text.Text=if($key -eq 'DumpPath'){$DumpPath}else{$InstallDir}
+        $text.BackColor=[Drawing.ColorTranslator]::FromHtml('#25272E')
+        $text.ForeColor=$form.ForeColor
+        $text.AllowDrop=$true
+        $text.Add_DragEnter({param($sender,$eventArgs)
+            if($eventArgs.Data.GetDataPresent('FileDrop')){$eventArgs.Effect='Copy'}
+        })
+        $text.Add_DragDrop({param($sender,$eventArgs)
+            $paths=$eventArgs.Data.GetData('FileDrop')
+            if($paths.Count -eq 1 -and [IO.Directory]::Exists($paths[0])){$sender.Text=$paths[0]}
+        })
         $text.SetBounds(18,($y+25),544,27);$text.Anchor='Top,Left,Right';$form.Controls.Add($text);$controls[$key]=$text
         $button=[Windows.Forms.Button]::new();$button.Text='Browse...';$button.SetBounds(572,($y+23),100,31);$button.Anchor='Top,Right'
         $description=$label.Text
         $button.Add_Click({$folder=& $browseFolder $description $text.Text;if($folder){$text.Text=$folder}}.GetNewClosure())
         $form.Controls.Add($button);$controls[$key+'Browse']=$button;$row++
     }
-    $status=[Windows.Forms.Label]::new();$status.SetBounds(18,201,450,48);$status.Anchor='Bottom,Left,Right'
+    $status=[Windows.Forms.Label]::new();$status.SetBounds(18,271,450,48);$status.Anchor='Bottom,Left,Right'
     $status.Text='Folders are remembered separately for each game after a successful install.'
     $form.Controls.Add($status);$controls.Status=$status
-    $ok=[Windows.Forms.Button]::new();$ok.Text='Continue';$ok.SetBounds(478,221,94,31);$ok.Anchor='Bottom,Right'
+    $ok=[Windows.Forms.Button]::new();$ok.Text='Continue';$ok.SetBounds(478,287,94,31);$ok.Anchor='Bottom,Right'
     $ok.Add_Click({
         try {
             $dump=$controls.DumpPath.Text.Trim();$install=$controls.InstallDir.Text.Trim()
@@ -75,11 +90,37 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
             if(!$install -or ![IO.Path]::IsPathRooted($install)){throw 'Select or enter an absolute installation folder.'}
             [void][IO.Path]::GetFullPath($install)
             $form.DialogResult=[Windows.Forms.DialogResult]::OK;$form.Close()
-        } catch {$status.Text=$_.Exception.Message;$status.ForeColor=[Drawing.Color]::DarkRed}
+        } catch {$status.Text=$_.Exception.Message;$status.ForeColor=[Drawing.Color]::Salmon}
     }.GetNewClosure())
     $form.Controls.Add($ok);$form.AcceptButton=$ok;$controls.Continue=$ok
-    $cancel=[Windows.Forms.Button]::new();$cancel.Text='Cancel';$cancel.DialogResult='Cancel';$cancel.SetBounds(580,221,92,31);$cancel.Anchor='Bottom,Right'
+    $cancel=[Windows.Forms.Button]::new();$cancel.Text='Cancel';$cancel.DialogResult='Cancel';$cancel.SetBounds(580,287,92,31);$cancel.Anchor='Bottom,Right'
     $form.Controls.Add($cancel);$form.CancelButton=$cancel;$controls.Cancel=$cancel
+    $portable=[Windows.Forms.CheckBox]::new()
+    $portable.SetBounds(18,221,600,32)
+    $portable.Text='Portable installation   /   Keep the game library in this folder'
+    $portable.FlatStyle='Flat'
+    $portable.ForeColor=$accent
+    $form.Controls.Add($portable)
+    $controls.Portable=$portable
+    $syncMode={
+        $locked=[IO.Directory]::Exists($controls.InstallDir.Text) -and [IO.File]::Exists([IO.Path]::Combine($controls.InstallDir.Text,'portable.flag'))
+        $portable.Enabled=!$locked
+        if($locked){$portable.Checked=$true}
+    }.GetNewClosure()
+    $controls.InstallDir.Add_TextChanged($syncMode)
+    & $syncMode
+    $portable.Add_CheckedChanged({
+        $status.ForeColor=$form.ForeColor
+        $status.Text=if($portable.Checked){'Move the entire folder to keep your data.'}else{'Choose a writable folder for the game.'}
+    }.GetNewClosure())
+    $status.Text='Choose a writable folder for the game.'
+    foreach($btn in $ok,$cancel,$controls.DumpPathBrowse,$controls.InstallDirBrowse){
+        $btn.FlatStyle='Flat'
+        $btn.FlatAppearance.BorderSize=0
+        $btn.BackColor=[Drawing.ColorTranslator]::FromHtml('#343740')
+    }
+    $ok.BackColor=$accent
+    $ok.ForeColor=$form.BackColor
     return $controls
 }
 
@@ -89,6 +130,6 @@ function Select-BuilderSetupPaths([string]$Edition,[string]$DefaultInstall,[stri
     $ui=New-BuilderPathDialog $Edition $last.DumpPath $install
     try {
         if($ui.Form.ShowDialog() -ne [Windows.Forms.DialogResult]::OK){return $null}
-        return @{DumpPath=$ui.DumpPath.Text.Trim();InstallDir=$ui.InstallDir.Text.Trim()}
+        return @{DumpPath=$ui.DumpPath.Text.Trim();InstallDir=$ui.InstallDir.Text.Trim();Portable=$ui.Portable.Checked}
     } finally {$ui.Form.Dispose()}
 }

@@ -15,7 +15,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                        <Border x:Name="Surface" CornerRadius="8" Background="{TemplateBinding Background}"
                                 BorderBrush="#80585960" BorderThickness="1">
                             <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -23,15 +23,15 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#D77A2127"/>
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FA745C"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#D7712548"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FF82BB"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#D77A2127"/>
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FA745C"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#D7712548"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FF82BB"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#A13936"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#A03469"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -90,7 +90,7 @@
                                 <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="FocusBorder" Property="BorderBrush" Value="#FA745C"/>
+                                <Setter TargetName="FocusBorder" Property="BorderBrush" Value="#FF82BB"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -108,7 +108,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Item" Property="Background" Value="#7A2127"/>
+                                <Setter TargetName="Item" Property="Background" Value="#712548"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -128,7 +128,7 @@
  <Viewbox Stretch="Uniform"><Grid Width="1280" Height="720" KeyboardNavigation.TabNavigation="Cycle">
   <TextBlock Name="CollectionCaption" Text="THE ARCADE COLLECTION" FontSize="13" FontWeight="SemiBold" Foreground="#D0C7C2" Margin="74,56,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
   <Border Name="ControlSummary" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="660" Margin="74,0,0,64" Background="#C810141B" BorderBrush="#655B5146" BorderThickness="1" Padding="18,14">
-   <StackPanel><TextBlock Text="CONTROLS" FontSize="12" Foreground="#F07460" FontWeight="SemiBold" Margin="0,0,0,9"/>
+   <StackPanel><TextBlock Text="CONTROLS" FontSize="12" Foreground="#FF82BB" FontWeight="SemiBold" Margin="0,0,0,9"/>
     <TextBlock Name="ControlSummaryText" FontSize="16" Foreground="#F0EFEB" TextWrapping="Wrap" LineHeight="25"/>
     <TextBlock Name="ControlFooter" Text="Start skips movies and instructions. F1 releases the mouse." FontSize="13" Foreground="#ADB4C2" Margin="0,9,0,0"/>
    </StackPanel>
@@ -140,8 +140,8 @@
   </Border>
   <StackPanel Width="398" HorizontalAlignment="Right" Margin="0,65,74,0">
    <TextBlock FontSize="24" FontWeight="SemiBold" Text="THE HOUSE OF THE"/>
-   <StackPanel Orientation="Horizontal" Margin="0,-5,0,16"><TextBlock FontSize="71" FontWeight="Black" Text="DEAD"/><TextBlock FontSize="71" FontWeight="Black" Text="EX" Foreground="#F07460" Margin="17,0,0,0"/></StackPanel>
-   <Rectangle Height="2" Fill="#BA383C" Width="66" HorizontalAlignment="Left" Margin="0,0,0,22"/>
+   <StackPanel Orientation="Horizontal" Margin="0,-5,0,16"><TextBlock FontSize="71" FontWeight="Black" Text="DEAD"/><TextBlock FontSize="71" FontWeight="Black" Text="EX" Foreground="#FF82BB" Margin="17,0,0,0"/></StackPanel>
+   <Rectangle Height="2" Fill="#A03469" Width="66" HorizontalAlignment="Left" Margin="0,0,0,22"/>
    <StackPanel Name="MainPage">
     <Button Name="Play" Content="Play Arcade"/><Button Name="Options" Content="Settings"/>
     <Button Name="TestMenu" Content="Arcade Test Menu"/><Button Name="RestartArcade" Content="Restart Arcade" Visibility="Collapsed"/><Button Name="ReturnMain" Content="Main Menu" Visibility="Collapsed"/>
@@ -164,7 +164,7 @@
     <Button Name="ArcadeOpen" Content="Arcade Rules..." Height="36" FontSize="16" Margin="0,0,0,7"/>
     <Button Name="AudioOpen" Content="Audio..." Height="36" FontSize="16" Margin="0,0,0,7"/>
     <TextBlock Name="RestartNotice" Visibility="Collapsed" Text="Resolution, AA and input-device changes apply after Restart Arcade." Foreground="#ADB4C2" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,8"/>
-    <TextBlock Name="SettingsStatus" Foreground="#F07460" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"/>
+    <TextBlock Name="SettingsStatus" Foreground="#FF82BB" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"/>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <Button Name="Save" Content="Save and Back" Height="42" FontSize="16" Margin="0,0,8,9"/>
      <Button Name="SavePlay" Grid.Column="1" Content="Save and Play" Height="42" FontSize="16"/>
@@ -193,7 +193,7 @@
     <Label Content="Mouse Input" Foreground="#F0EFEB" FontSize="15" Padding="0"/>
     <ComboBox Name="MouseMode" Height="36" Margin="0,4,0,10" AutomationProperties.Name="Mouse Input"/>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBlock Text="Sensitivity" FontSize="15"/><TextBlock Name="SensitivityValue" Grid.Column="1" FontSize="15" Foreground="#F07460"/>
+     <TextBlock Text="Sensitivity" FontSize="15"/><TextBlock Name="SensitivityValue" Grid.Column="1" FontSize="15" Foreground="#FF82BB"/>
     </Grid>
     <Slider Name="Sensitivity" Minimum="0.2" Maximum="8" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8,0,14" AutomationProperties.Name="Mouse Sensitivity"/>
     <Label Content="Extra Mouse Crosshair" Foreground="#F0EFEB" FontSize="15" Padding="0"/>
@@ -206,7 +206,7 @@
     <TextBlock Text="Audio" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,20"/>
     <CheckBox Name="AudioEnabled" Content="Enable audio" Foreground="#F0EFEB" FontSize="17" Margin="0,0,0,22"/>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBlock Text="Master Volume" FontSize="15"/><TextBlock Name="VolumeValue" Grid.Column="1" FontSize="15" Foreground="#F07460"/>
+     <TextBlock Text="Master Volume" FontSize="15"/><TextBlock Name="VolumeValue" Grid.Column="1" FontSize="15" Foreground="#FF82BB"/>
     </Grid>
     <Slider Name="Volume" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,10,0,24" AutomationProperties.Name="Master Volume"/>
     <Button Name="AudioBack" Content="Back" Height="44" FontSize="18"/>
@@ -238,16 +238,16 @@
           ToolTip="Support this project on Ko-fi" AutomationProperties.Name="Buy me a coffee on Ko-fi" Visibility="{Binding ElementName=MainPage, Path=Visibility}">
       <Button.Template>
           <ControlTemplate TargetType="Button">
-              <Border x:Name="CoffeeFrame" CornerRadius="7" BorderThickness="1" BorderBrush="#80F07460" Background="#E2191820">
+              <Border x:Name="CoffeeFrame" CornerRadius="7" BorderThickness="1" BorderBrush="#80FF82BB" Background="#E2191820">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                      <Path Stroke="#F07460" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,9,0"
+                      <Path Stroke="#FF82BB" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,9,0"
                             Data="M1,4 H13 V9 Q13,14 7,14 Q1,14 1,9 Z M13,5 H15 A2.5,2.5 0 0 1 15,10 H13 M0,16 H15 M5,0 V2 M9,0 V2"/>
                       <TextBlock Text="Buy me a coffee" Foreground="#F6EDE7" FontWeight="SemiBold"/>
                   </StackPanel>
               </Border>
               <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="CoffeeFrame" Property="BorderBrush" Value="#F07460"/>
+                      <Setter TargetName="CoffeeFrame" Property="BorderBrush" Value="#FF82BB"/>
                       <Setter TargetName="CoffeeFrame" Property="Background" Value="#FF39303B"/>
                   </Trigger>
                   <Trigger Property="IsPressed" Value="True"><Setter TargetName="CoffeeFrame" Property="Opacity" Value="0.75"/></Trigger>

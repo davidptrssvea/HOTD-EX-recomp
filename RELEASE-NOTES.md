@@ -1,8 +1,7 @@
-# HOTD EX v1.1.11
+# HOTD EX v1.1.12
 
-- Pause and Resume now run in the game window. The paused frame stays visible during the transition, and playback resumes after the frame is restored. Settings remains available from the pause menu.
-- Pausing also stops the six-channel audio queue, keeping cutscene audio in sync with the picture.
-- Fixed a thin green line along the edges of upscaled movies without cropping the picture or changing the aspect ratio.
-- The Windows launcher now includes an optional Buy me a coffee button.
+- The Windows launcher has a new arcade home screen with a dedicated Play button, quick access to settings and a pink accent. Setup creates the background from your supported game dump.
+- Setup now accepts folders by drag and drop. For a portable copy, run **Setup.cmd**, select the extracted dump and a writable destination, then check **Portable installation**. You can also use **-Portable** with **-DumpPath** and **-InstallDir**.
+- Portable installations keep the game library inside the installation folder. Close the game and move the entire folder, including **portable.flag** and **Local**. Setup may still cache tools and logs on the host PC.
 
-Use the built-in updater or extract the Local Builder ZIP and run **Setup.cmd**. These fixes target Windows desktop play. The download contains no game data. You need your own supported arcade dump.
+Use the built-in updater for an existing installation or extract the Local Builder ZIP and run **Setup.cmd**. Game files are not included.

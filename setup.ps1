@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$StageUpdate)
+param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$Portable,[switch]$StageUpdate)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -30,7 +30,7 @@ try {
         Write-Host 'Waiting for your dump and installation folders in the Setup dialog...'
         $paths=Select-BuilderSetupPaths 'EX' (Join-Path $PSScriptRoot 'HOTDEX-PC') $InstallDir
         if(!$paths){Write-Host 'Setup cancelled.';exit 0}
-        $DumpPath=$paths.DumpPath;$InstallDir=$paths.InstallDir
+        $DumpPath=$paths.DumpPath;$InstallDir=$paths.InstallDir;$Portable=$Portable -or $paths.Portable
     }
     $spec=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'tools/dump-files.json') | ConvertFrom-Json
     $DumpPath=(Resolve-Path -LiteralPath $DumpPath).Path
@@ -140,6 +140,10 @@ try {
     Set-BuilderPhase '5/6 Local generation, compilation and installation'
     Write-Host 'Generating and compiling HOTD EX locally. This can take several minutes...'
     $buildArgs = @((Join-Path $PSScriptRoot 'tools\build.py'),'--dump',$dump,'--output',$InstallDir,'--toolchain',$ToolchainPath,'--jobs',[string]$Jobs)
+    if(!$StageUpdate -and ($Portable -or [IO.File]::Exists((Join-Path $InstallDir 'portable.flag')))){
+        $Portable=$true
+        $buildArgs += '--portable'
+    }
     if($StageUpdate){$buildArgs += '--stage-update'}
     Invoke-Checked $python $buildArgs
     if($StageUpdate){return}
@@ -152,7 +156,7 @@ try {
     }
     if(!$StageUpdate){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
-        Save-BuilderPathHistory 'EX' $dump $InstallDir
+        if(!$Portable){Save-BuilderPathHistory 'EX' $dump $InstallDir}
     }
     Write-Host "Ready. Open: $(Join-Path $InstallDir 'Play HOTD EX.exe')"
 } catch {

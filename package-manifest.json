@@ -24,11 +24,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "4190e307e66a2531ce23ec99cb5e110bface61ee2ac60272dc7546de818a759f"
+      "sha256": "85e1a228654d3e99f053c52ed4ad0c9d908b8d36eb971faa742e52a8bfd4a288"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "723bef24e08c11e67eb470bee87dba72cbf5031f521df2f950e272c7e73efda0"
+      "sha256": "b5c0f28abab1da9ed018a45099e50730e3546bcc0cb3bbc09611a6460f1eb280"
     },
     {
       "path": "Setup.cmd",
@@ -36,7 +36,7 @@
     },
     {
       "path": "setup.ps1",
-      "sha256": "00738f833b7d0ca9ae76edef22dbf32f113ebeef48addd51ed899d1dc1aa9296"
+      "sha256": "020f7f0e4a8ed9858f74f289ddc6527744e3f9383e28eef7a856cb62c06366b5"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -996,7 +996,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "3c127e243f521d5d5a17863325f052cab8f219b633b6ecf91826d98e35b2370a"
+      "sha256": "468ab2847ab4122d542107f9a61c47481fd7b975de89958b3818360a51487ea2"
     },
     {
       "path": "tools/build_support.py",
@@ -1028,7 +1028,7 @@
     },
     {
       "path": "tools/setup_paths.ps1",
-      "sha256": "63432d3155bba6dfd6787289b4acce991a530b58ee0ac5a161f2a6b1198f537c"
+      "sha256": "ad422185717077331d8c8bb7a101a12321d86069b05d9c5eb6f0e603bdf5bc07"
     },
     {
       "path": "tools/setup_support.ps1",
@@ -1060,11 +1060,11 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "9395b5790d467c344bc59a358d728c141cb6da055b4a53c6adf4cd4170b91f81"
+      "sha256": "9175ff0018726fde2492e0b23c52832e2cc1bb720465ec162526ae15f36b80b0"
     },
     {
       "path": "ui/hotd-game-library.ps1",
-      "sha256": "752eb02a1aa941c0282d70c4dbe6ce1a1526a60c349d8f0c0b132777df2cfab2"
+      "sha256": "a338418f8baa8a250f5b75e31db9e4a7c56e723ba00cc28329bc3419947274e6"
     },
     {
       "path": "ui/hotd-update.ps1",
@@ -1084,11 +1084,11 @@
     },
     {
       "path": "ui/hotdex-menu.xaml",
-      "sha256": "d5e21b10b53361bd22616192e2f8530a068eb0c1b1758cc1fb212db7203b4b6b"
+      "sha256": "34aa702c07e4beee8c9d47db4b37669c35f019f6ea4fd61e5577c775a9b87ca4"
     },
     {
       "path": "ui/hotdex-startmenu.ps1",
-      "sha256": "d291141f5c85bc6d1370cb9c4ebb586ca3d5ddea7f4c1ce18ecf0b80c25011d2"
+      "sha256": "ecea94b538996fb6d2fc733004b51ab91f1d238581bc741553a190e32b66dd2d"
     },
     {
       "path": "ui/lindbergh.ini",

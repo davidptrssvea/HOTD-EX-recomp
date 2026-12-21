@@ -36,7 +36,7 @@ def atomic_copy(source,destination):
     finally:stage.unlink(missing_ok=True)
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--dump',required=True);ap.add_argument('--output',required=True);ap.add_argument('--toolchain',required=True);ap.add_argument('--jobs',type=int,default=0);ap.add_argument('--validate-only',action='store_true');ap.add_argument('--stage-update',action='store_true');a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--dump',required=True);ap.add_argument('--output',required=True);ap.add_argument('--toolchain',required=True);ap.add_argument('--jobs',type=int,default=0);ap.add_argument('--validate-only',action='store_true');ap.add_argument('--portable',action='store_true');ap.add_argument('--stage-update',action='store_true');a=ap.parse_args()
     dump=find_dump(a.dump);print('Verified The House of the Dead EX:',dump,flush=True)
     operator=dump/SPEC['operator']['path']
     have_operator=operator.is_file() and digest(operator)==SPEC['operator']['sha256']
@@ -134,6 +134,8 @@ def main():
     for label,path in [('ports',source/'LICENSE'),('lindberghrecomp',source/'lindberghrecomp/LICENSE'),('pcrecomp',source/'lindberghrecomp/pcrecomp/LICENSE')]:atomic_copy(path,licenses/(label+'.txt'))
     for directory in (bin.parent/'share/licenses').glob('*'):
         if directory.is_dir():shutil.copytree(directory,licenses/'dependencies'/directory.name,dirs_exist_ok=True)
+    if a.portable and not a.stage_update:
+        (out/'portable.flag').write_text('1',encoding='ascii')
     if not a.stage_update:
         try:
             run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',app/'hotd-game-library.ps1',
