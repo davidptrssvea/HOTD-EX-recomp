@@ -123,9 +123,10 @@ def main():
         for name in ('SEGA_KakuGothic-DB-Roman_12.tga','SEGA_KakuGothic-DB-Roman_12.abc','logo.tga'):
             for folder in (operator.parent,dump.parent/'[SYS]/usr/lib/boot',dump/'usr/lib/boot'):
                 if not a.stage_update and (folder/name).is_file():atomic_copy(folder/name,localdump/'elf'/name);break
-    for file in (ROOT/'ui').iterdir():
+    for file in (ROOT/'ui').rglob('*'):
+        if not file.is_file():continue
         if file.name=='lindbergh.ini' and (app/file.name).exists():continue
-        atomic_copy(file,app/file.name)
+        atomic_copy(file,app/file.relative_to(ROOT/'ui'))
     compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     run([compiler,'/nologo','/target:winexe','/platform:x64','/reference:System.Windows.Forms.dll','/out:'+str(out/'Play HOTD EX.exe').replace('/','\\'),str(ROOT/'tools/windows-launcher.cs').replace('/','\\')])
     for name in ('Play HOTD EX.cmd','Play HOTD EX (Direct).cmd','Settings.cmd'):

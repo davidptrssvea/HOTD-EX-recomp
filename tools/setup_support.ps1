@@ -119,7 +119,7 @@ function Test-BuilderPreflight {
 function Get-BuilderToolProblems {
     param([string]$Toolchain)
     $missing=@()
-    foreach($relative in @('mingw64/bin/ffmpeg.exe','mingw64/bin/gcc.exe','mingw64/bin/cmake.exe','mingw64/bin/ninja.exe','mingw64/bin/python.exe','mingw64/bin/objdump.exe','mingw64/bin/strip.exe',
+    foreach($relative in @('mingw64/bin/gcc.exe','mingw64/bin/cmake.exe','mingw64/bin/ninja.exe','mingw64/bin/python.exe','mingw64/bin/objdump.exe','mingw64/bin/strip.exe',
                            'mingw64/include/GL/glew.h','mingw64/include/SDL2/SDL.h','mingw64/include/AL/al.h','mingw64/lib/cmake/SDL2/SDL2Config.cmake')){
         if(![IO.File]::Exists((Join-Path $Toolchain $relative))){$missing+=$relative}
     }
@@ -131,7 +131,7 @@ function Get-BuilderToolProblems {
     $oldPath=$env:PATH;$env:PATH=(Join-Path $Toolchain 'mingw64/bin')+[IO.Path]::PathSeparator+$env:PATH
     $previous=$ErrorActionPreference;$ErrorActionPreference='Continue'
     try{
-        foreach($probe in @(@('gcc.exe','--version'),@('cmake.exe','--version'),@('ninja.exe','--version'),@('ffmpeg.exe','-version'),@('python.exe','-c','import capstone'))){
+        foreach($probe in @(@('gcc.exe','--version'),@('cmake.exe','--version'),@('ninja.exe','--version'),@('python.exe','-c','import capstone'))){
             $exe=Join-Path $Toolchain ('mingw64/bin/'+$probe[0]);$probeArgs=@($probe | Select-Object -Skip 1)
             $text=& $exe @probeArgs 2>&1
             if($LASTEXITCODE -ne 0){$missing+=($probe[0]+' cannot run: '+($text -join ' '))}

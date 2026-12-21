@@ -24,11 +24,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "85e1a228654d3e99f053c52ed4ad0c9d908b8d36eb971faa742e52a8bfd4a288"
+      "sha256": "7ee575146e7174b9f7d7bdc30396b87dda9543e40349eb185045b0e2bcc3e978"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "b5c0f28abab1da9ed018a45099e50730e3546bcc0cb3bbc09611a6460f1eb280"
+      "sha256": "210ce981dab79a7de70c1f5e6e4bb1e50ac1856ffbc01387e6eb88797746f61b"
     },
     {
       "path": "Setup.cmd",
@@ -36,7 +36,7 @@
     },
     {
       "path": "setup.ps1",
-      "sha256": "020f7f0e4a8ed9858f74f289ddc6527744e3f9383e28eef7a856cb62c06366b5"
+      "sha256": "decee8183bad732af5aa31f2ff936acc4ac5e9a059afd2a73a2be9e905875e11"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -996,7 +996,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "468ab2847ab4122d542107f9a61c47481fd7b975de89958b3818360a51487ea2"
+      "sha256": "29e8574d77e38d406fc9cf982039a5cda55463d50864ac05e842020871fd281b"
     },
     {
       "path": "tools/build_support.py",
@@ -1032,7 +1032,7 @@
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "b252acc6d2e390caefc2ed7061f7ae7504107c7ededbae3b707d8d144568c7e7"
+      "sha256": "b43f3d91489eb7edff3acede9fea4951005d321d675684417f11c0626a283340"
     },
     {
       "path": "tools/windows-launcher.cs",
@@ -1060,7 +1060,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "9175ff0018726fde2492e0b23c52832e2cc1bb720465ec162526ae15f36b80b0"
+      "sha256": "e3c86952f6859868d9c41f177195a41a7e6a37c274b5ef7c6249b8a3944c543b"
     },
     {
       "path": "ui/hotd-game-library.ps1",
@@ -1088,11 +1088,15 @@
     },
     {
       "path": "ui/hotdex-startmenu.ps1",
-      "sha256": "ecea94b538996fb6d2fc733004b51ab91f1d238581bc741553a190e32b66dd2d"
+      "sha256": "487a8f619884a7f4ded5a8e10d18cb95742986a59e8eb09b64bfb09c8c31401e"
     },
     {
       "path": "ui/lindbergh.ini",
       "sha256": "c7eff1024f5feff2cf7ca15058eae027affded82073c8bf39b7e5d8695f6265a"
+    },
+    {
+      "path": "ui/operator-assets/arcade-home.png",
+      "sha256": "14547e73568c5a5ad82277168de9b99ffb7b636ea3e9058ba2f69502b4881d3d"
     }
   ]
 }

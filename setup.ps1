@@ -119,7 +119,7 @@ try {
         if($NoDownload){throw ('Cached build tools need repair: '+($problems -join ', ')+'. Run Setup without -NoDownload to repair them; use -RepairTools for a fresh tool cache if needed.')}
         Write-Host ('Installing/repairing compiler and runtime packages: '+($problems -join ', '))
         Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm') -AllowFailure
-        Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm && pacman -S --noconfirm mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-libs mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-python-capstone mingw-w64-x86_64-SDL2 mingw-w64-x86_64-sdl3 mingw-w64-x86_64-glew mingw-w64-x86_64-openal mingw-w64-x86_64-zlib mingw-w64-x86_64-ffmpeg') -Attempts 3
+        Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm && pacman -S --noconfirm mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-libs mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-python-capstone mingw-w64-x86_64-SDL2 mingw-w64-x86_64-sdl3 mingw-w64-x86_64-glew mingw-w64-x86_64-openal mingw-w64-x86_64-zlib') -Attempts 3
         $problems=@(Get-BuilderToolProblems $ToolchainPath)
         if($problems.Count){throw ('The tool cache is still incomplete: '+($problems -join ', ')+'. Run Setup -RepairTools to rebuild the cache. The old cache will be preserved.')}
     }else{Write-Host 'Existing compiler, headers and Python import verified.'}
@@ -147,13 +147,7 @@ try {
     if($StageUpdate){$buildArgs += '--stage-update'}
     Invoke-Checked $python $buildArgs
     if($StageUpdate){return}
-    Set-BuilderPhase '6/6 Local menu image and completion'
-    $installedRoot=[IO.Path]::GetFullPath($InstallDir)
-    try {
-        Invoke-Checked $python @((Join-Path $PSScriptRoot 'tools\menu_background.py'),'--app',(Join-Path $installedRoot 'HOTDEX_Recomp'),'--dump',(Join-Path $installedRoot 'disk0'),'--toolchain',$ToolchainPath)
-    } catch {
-        Write-Warning 'The game was installed, but the optional menu background could not be rendered. See HOTDEX_Recomp\menu-background.log. Run Setup again to retry; the plain menu remains available.'
-    }
+    Set-BuilderPhase '6/6 Installation complete'
     if(!$StageUpdate){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
         if(!$Portable){Save-BuilderPathHistory 'EX' $dump $InstallDir}

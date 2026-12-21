@@ -35,7 +35,11 @@ function Show-HotdexStartMenu {
     $window.Width=[Windows.SystemParameters]::PrimaryScreenWidth;$window.Height=[Windows.SystemParameters]::PrimaryScreenHeight
     $ui=@{}
     foreach($node in $xaml.SelectNodes('//*[@Name]')){$ui[$node.Name]=$window.FindName($node.Name)}
-    $background=Join-Path $RecompDir 'hotdex-menu.jpg'
+    # Older updaters also copy operator-assets on desktop-only installations.
+    $background = Join-Path $RecompDir 'operator-assets/arcade-home.png'
+    if (![IO.File]::Exists($background)) {
+        $background = Join-Path $RecompDir 'hotdex-menu.jpg'
+    }
     if([IO.File]::Exists($background)){
         $brush=[Windows.Media.ImageBrush]::new([Windows.Media.Imaging.BitmapImage]::new([uri]$background))
         $brush.Stretch='UniformToFill';$brush.AlignmentX='Left';$ui.Backdrop.Background=$brush

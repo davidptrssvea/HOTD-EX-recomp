@@ -1,7 +1,7 @@
-# HOTD EX v1.1.12
+# HOTD EX v1.1.13
 
-- The Windows launcher has a new arcade home screen with a dedicated Play button, quick access to settings and a pink accent. Setup creates the background from your supported game dump.
-- Setup now accepts folders by drag and drop. For a portable copy, run **Setup.cmd**, select the extracted dump and a writable destination, then check **Portable installation**. You can also use **-Portable** with **-DumpPath** and **-InstallDir**.
-- Portable installations keep the game library inside the installation folder. Close the game and move the entire folder, including **portable.flag** and **Local**. Setup may still cache tools and logs on the host PC.
+- The launcher now includes an original illustration of a haunted carnival in neon pink for both standard and portable installations.
+- Setup no longer needs FFmpeg or a frame from the title movie to create the background.
+- The new artwork takes priority on upgrades. Your previous local background stays on disk as a fallback.
 
 Use the built-in updater for an existing installation or extract the Local Builder ZIP and run **Setup.cmd**. Game files are not included.

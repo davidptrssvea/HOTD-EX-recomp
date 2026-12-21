@@ -66,7 +66,9 @@ Both sound libraries are also hash-verified; exact SHA-256 values are in `tools/
 ## Requirements and setup reliability
 
 - Windows 10/11 **x64**, Windows PowerShell 5.1 and the Windows .NET Framework 4.x C# compiler. Start with Setup.cmd so the correct PowerShell host and process-only execution policy are used.
-- Internet for initial official MSYS2/compiler/dependency downloads and the pinned pyelftools wheel. Subsequent runs reuse verified tools and unchanged generated code. FFmpeg is installed in the isolated tool cache to extract a menu background from your own original title movie; no image is bundled.
+- Internet for initial official MSYS2/compiler/dependency downloads and the pinned pyelftools wheel. Subsequent runs reuse verified tools and unchanged generated code.
+
+The launcher now includes an original illustration of a haunted carnival in neon pink. Setup no longer needs FFmpeg or a frame from the title movie to create the background. If the illustration is missing, the launcher can still use the old local JPEG.
 - Allow roughly **12 GB free space beyond your original dump**, across the tool cache, extracted builder and installed game. The installed data copy alone is approximately 3.4 GB. Leave additional RAM/disk headroom for Windows; compiler workers are limited automatically by available RAM and CPU. Use `-Jobs 1` on a constrained machine.
 - Gameplay needs a GPU driver with desktop OpenGL compatibility support. Rendering up to 4K is supported; no minimum CPU/GPU or frame-rate guarantee has been benchmarked. This builder targets the Windows desktop version; it does not advertise tested VR support for EX.
 - Short writable local paths work best. Setup checks conflicting paths, write access and available space, and locks against simultaneous builds using the same builder, tool cache or install folder.
@@ -99,7 +101,7 @@ After a successful build you may delete the extracted builder (including its loc
 - Retry Setup after a network failure. Valid cached downloads are reused; an HTML/error page or truncated archive is rejected by size/hash checks.
 - `Setup.cmd -RepairTools` preserves the previous MSYS2 cache and creates a fresh cache. It requires downloads. `-NoDownload` is available once all required tools and the verified Python wheel/module cache are present.
 - `Setup.cmd -DumpPath "D:\My dump" -ValidateOnly` verifies the source package and required dump files without building/installing. It still writes a diagnostic setup log.
-- Missing optional background: the installation remains usable with a plain dark menu. Rerun Setup to retry extraction; see `menu-background.log`.
+- If the menu illustration is missing, run Setup again to restore the bundled PNG.
 - Do not change the system execution policy. The supplied launchers use `-ExecutionPolicy Bypass` for their own PowerShell process only.
 
 ## Source and licenses
