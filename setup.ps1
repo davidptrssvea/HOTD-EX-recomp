@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$Portable,[switch]$StageUpdate)
+param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$Portable,[switch]$StageUpdate,[switch]$RecompPrepare)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -24,6 +24,17 @@ try {
     }
     . (Join-Path $PSScriptRoot 'tools\setup_support.ps1')
     Set-BuilderPhase '1/6 Package and dump verification'
+    if($RecompPrepare){
+        if(!$env:RECOMPLAUNCHER_DATA -or ![IO.Path]::IsPathRooted($env:RECOMPLAUNCHER_DATA)){throw 'Start Easy Setup from RecompLauncher.'}
+        $Portable=$true
+        $InstallDir=Join-Path $env:RECOMPLAUNCHER_DATA 'HOTDEX-PC'
+        $DumpPath=$env:HOTDEX_PREPARE_DUMP
+        $retained=Join-Path $InstallDir 'disk0'
+        if(!$DumpPath -or ![IO.Directory]::Exists($DumpPath)){$DumpPath=$retained}
+        if(![IO.Directory]::Exists($DumpPath)){throw 'Choose the extracted HOTD EX arcade dump in Easy Setup.'}
+        # A rebuild reads our own installed copy. Never copy it onto itself.
+        $StageUpdate=([IO.Path]::GetFullPath($DumpPath).TrimEnd('\','/') -eq $retained)
+    }
     $interactive = !$DumpPath
     if($interactive){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
@@ -57,7 +68,7 @@ try {
     $ToolchainPath=[IO.Path]::GetFullPath($ToolchainPath)
     $InstallDir=[IO.Path]::GetFullPath($InstallDir)
     Set-BuilderPhase '2/6 Host, paths and writable folders'
-    Test-BuilderPreflight $PSScriptRoot $dump $InstallDir $ToolchainPath
+    Test-BuilderPreflight $PSScriptRoot $dump $InstallDir $ToolchainPath -ReuseCopy:($RecompPrepare -and $StageUpdate)
     if($RepairTools -and $NoDownload){throw '-RepairTools needs downloads. Run without -NoDownload.'}
     $parent=Split-Path $ToolchainPath -Parent
     $setupLocks+=Enter-BuilderLock (Join-Path $PSScriptRoot '.hotdex-setup.lock')
@@ -146,6 +157,10 @@ try {
     }
     if($StageUpdate){$buildArgs += '--stage-update'}
     Invoke-Checked $python $buildArgs
+    if($RecompPrepare){
+        [IO.File]::WriteAllText((Join-Path $InstallDir 'portable.flag'),'1')
+        return
+    }
     if($StageUpdate){return}
     Set-BuilderPhase '6/6 Installation complete'
     if(!$StageUpdate){

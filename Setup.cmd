@@ -5,5 +5,5 @@ if defined PROCESSOR_ARCHITEW6432 set "SETUP_PS=%SystemRoot%\Sysnative\WindowsPo
 "%SETUP_PS%" -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0setup.ps1" %*
 set "SETUP_RESULT=%ERRORLEVEL%"
 if not "%SETUP_RESULT%"=="0" echo Setup failed. Please read the error above.
-pause
+if /i not "%~1"=="-RecompPrepare" pause
 exit /b %SETUP_RESULT%

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "davidptrssvea/HOTD-EX-recomp",
+  "name": "The House of the Dead EX",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Extracted HOTD EX arcade dump",
+      "help": "Select disk0 containing elf/hodexRI.elf and fs, or its parent. First setup downloads build tools if needed.",
+      "formats": [
+        {
+          "type": "folder"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "Setup.cmd"
+    ],
+    "args": [
+      "-RecompPrepare"
+    ],
+    "env": {
+      "HOTDEX_PREPARE_DUMP": "{input:game}"
+    },
+    "label": "Build HOTD EX from your arcade dump",
+    "keeps_copy": true,
+    "done": [
+      "{data}/HOTDEX-PC/local-build.json",
+      "{data}/HOTDEX-PC/portable.flag",
+      "{data}/HOTDEX-PC/disk0/elf/hodexRI.elf",
+      "{data}/HOTDEX-PC/disk0/fs",
+      "{data}/HOTDEX-PC/HOTDEX_Recomp/hotdex-desktop.exe",
+      "{data}/HOTDEX-PC/HOTDEX_Recomp/hotdex-launcher.ps1"
+    ]
+  },
+  "start": {
+    "program": [
+      "Arcade.cmd"
+    ]
+  },
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/HOTDEX-PC"
+      }
+    ]
+  },
+  "saves": [
+    "{data}/HOTDEX-PC/HOTDEX_Recomp/lindbergh_nvram.bin"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/HOTDEX-PC/HOTDEX_Recomp/lindbergh.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "muted",
+      "label": "Mute audio",
+      "defaults": {
+        "muted": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "muted": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "muted": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "defaults": {
+        "volume": "100"
+      },
+      "choices": [
+        {
+          "label": "0%",
+          "set": {
+            "volume": "0"
+          }
+        },
+        {
+          "label": "10%",
+          "set": {
+            "volume": "10"
+          }
+        },
+        {
+          "label": "20%",
+          "set": {
+            "volume": "20"
+          }
+        },
+        {
+          "label": "30%",
+          "set": {
+            "volume": "30"
+          }
+        },
+        {
+          "label": "40%",
+          "set": {
+            "volume": "40"
+          }
+        },
+        {
+          "label": "50%",
+          "set": {
+            "volume": "50"
+          }
+        },
+        {
+          "label": "60%",
+          "set": {
+            "volume": "60"
+          }
+        },
+        {
+          "label": "70%",
+          "set": {
+            "volume": "70"
+          }
+        },
+        {
+          "label": "80%",
+          "set": {
+            "volume": "80"
+          }
+        },
+        {
+          "label": "90%",
+          "set": {
+            "volume": "90"
+          }
+        },
+        {
+          "label": "100%",
+          "set": {
+            "volume": "100"
+          }
+        }
+      ]
+    },
+    {
+      "id": "leave_reload",
+      "label": "Reload when aiming off screen",
+      "defaults": {
+        "leave_reload": "1"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "leave_reload": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "leave_reload": "1"
+          }
+        }
+      ]
+    }
+  ]
+}

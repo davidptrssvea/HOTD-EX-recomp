@@ -1,7 +1,6 @@
-# HOTD EX v1.1.13
+# HOTD EX v1.1.14
 
-- The launcher now includes an original illustration of a haunted carnival in neon pink for both standard and portable installations.
-- Setup no longer needs FFmpeg or a frame from the title movie to create the background.
-- The new artwork takes priority on upgrades. Your previous local background stays on disk as a fallback.
-
-Use the built-in updater for an existing installation or extract the Local Builder ZIP and run **Setup.cmd**. Game files are not included.
+- Added RecompLauncher Easy Setup for Windows x64. Select disk0 containing elf/hodexRI.elf and fs, or its parent. First setup downloads build tools if needed.
+- Play now launches directly from RecompLauncher. Updates can reuse the local copy of your game.
+- RecompLauncher can back up cabinet data and adjust volume, mute and off-screen reload.
+- No arcade files are included. Standalone and portable setup remain available.

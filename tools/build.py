@@ -44,6 +44,8 @@ def main():
     if a.validate_only:return
     out=Path(a.output).resolve();tool=Path(a.toolchain).resolve();bin=tool/'mingw64/bin'
     for protected in (dump,ROOT/'source',ROOT/'tools',ROOT/'ui',tool):
+        if a.stage_update and protected == dump == out / 'disk0':
+            continue
         if out==protected or out in protected.parents or protected in out.parents:raise ValueError('Choose separate dump, builder, tools and installation folders.')
     for name in ('gcc.exe','cmake.exe','ninja.exe','python.exe','objdump.exe','strip.exe'):
         if not (bin/name).is_file():raise ValueError('Missing build tool: '+str(bin/name))
@@ -137,7 +139,7 @@ def main():
         if directory.is_dir():shutil.copytree(directory,licenses/'dependencies'/directory.name,dirs_exist_ok=True)
     if a.portable and not a.stage_update:
         (out/'portable.flag').write_text('1',encoding='ascii')
-    if not a.stage_update:
+    if not a.stage_update and os.environ.get('RECOMPLAUNCHER') != '1':
         try:
             run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',app/'hotd-game-library.ps1',
                  '-RegisterOnly','-LibraryRecompDir',app,'-LibraryGame','EX'])

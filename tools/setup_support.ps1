@@ -61,7 +61,7 @@ function Test-BuilderWritable {
 }
 
 function Test-BuilderPreflight {
-    param([string]$Root,[string]$Dump,[string]$Output,[string]$Toolchain)
+    param([string]$Root,[string]$Dump,[string]$Output,[string]$Toolchain,[switch]$ReuseCopy)
     if($PSVersionTable.PSVersion -lt [version]'5.1' -or ![Environment]::Is64BitProcess){throw 'Use 64-bit Windows PowerShell 5.1 on Windows 10/11 x64. Start Setup.cmd rather than a 32-bit PowerShell host.'}
     $compiler=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if(![IO.File]::Exists($compiler)){throw "The Windows .NET Framework 4.x C# compiler is missing: $compiler. Repair/install .NET Framework before running Setup."}
@@ -75,6 +75,7 @@ function Test-BuilderPreflight {
     }
     foreach($protected in @($Dump,(Join-Path $Root 'source'),(Join-Path $Root 'tools'),(Join-Path $Root 'ui'))){
         $p=[IO.Path]::GetFullPath($protected).TrimEnd('\','/')
+        if($ReuseCopy -and $protected -eq $Dump -and $p -eq (Join-Path $outputFull 'disk0')){continue}
         if($p.Equals($outputFull,[StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith($outputFull+'\',[StringComparison]::OrdinalIgnoreCase) -or $outputFull.StartsWith($p+'\',[StringComparison]::OrdinalIgnoreCase)){
             throw 'Choose an installation folder outside your original dump and the builder source/tools/UI folders.'
         }

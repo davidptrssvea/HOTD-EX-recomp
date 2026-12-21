@@ -11,6 +11,10 @@
       "sha256": "593b79510f170f14e385c48310c27cf7f65b0a52f84eb6500dc286a596d6e22b"
     },
     {
+      "path": "Arcade.cmd",
+      "sha256": "d271effd2c1ede93855e66e8a65b6ef5948b62ad845be0de74c38eab1bfb7365"
+    },
+    {
       "path": "BUILD-VERIFICATION.md",
       "sha256": "0f456b95a4589536ef2ae92211eda73255762b8255841320fa7a9ef3d1050e1c"
     },
@@ -24,19 +28,23 @@
     },
     {
       "path": "README.md",
-      "sha256": "7ee575146e7174b9f7d7bdc30396b87dda9543e40349eb185045b0e2bcc3e978"
+      "sha256": "32ed95ed713414aad6d14bc4f68c5d849c398c9855b07ecfe43aefd45f3ed0f3"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "210ce981dab79a7de70c1f5e6e4bb1e50ac1856ffbc01387e6eb88797746f61b"
+      "sha256": "9ef9e8cd1025ac531ca5dc6b0a93da96083d1aa40e646ed02bd05405f12f94af"
     },
     {
       "path": "Setup.cmd",
-      "sha256": "d07dcb3fbb6bf5d280d8d7e90d660e81018afe21a2f4163a8740bd5bd30ad45f"
+      "sha256": "f56c6000bd7b5b85e6826605054720bc946675afe011a6620126a654e9c2f229"
+    },
+    {
+      "path": "recomplauncher.json",
+      "sha256": "481dcdb551dfb0c443213cc9539f26d3940fc4c9121e2ce89bb75d89702fcd29"
     },
     {
       "path": "setup.ps1",
-      "sha256": "decee8183bad732af5aa31f2ff936acc4ac5e9a059afd2a73a2be9e905875e11"
+      "sha256": "80119d7b3536eab70a7ff5a6b863e0071b83e3d8b00c3f42cf41888363b9c72c"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -996,7 +1004,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "29e8574d77e38d406fc9cf982039a5cda55463d50864ac05e842020871fd281b"
+      "sha256": "234ae2b3b86d5dfc75188ef3d76245a129a5938d9253547015f20627f12064b3"
     },
     {
       "path": "tools/build_support.py",
@@ -1032,7 +1040,7 @@
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "b43f3d91489eb7edff3acede9fea4951005d321d675684417f11c0626a283340"
+      "sha256": "56e106d24a68426fbc804c2fb7524c072bb97fd89a9069e3e98539607cd615e7"
     },
     {
       "path": "tools/windows-launcher.cs",
@@ -1059,12 +1067,12 @@
       "sha256": "109fc5779919545fcd4abaf5f10a31a9452adffbff7b19eea2f67f5eb5307adb"
     },
     {
-      "path": "ui/hotd-update-version.txt",
-      "sha256": "e3c86952f6859868d9c41f177195a41a7e6a37c274b5ef7c6249b8a3944c543b"
-    },
-    {
       "path": "ui/hotd-game-library.ps1",
       "sha256": "a338418f8baa8a250f5b75e31db9e4a7c56e723ba00cc28329bc3419947274e6"
+    },
+    {
+      "path": "ui/hotd-update-version.txt",
+      "sha256": "ef392da50b0f67f043f927862c620da75618063d1dbfb8534344c72a9408e2a1"
     },
     {
       "path": "ui/hotd-update.ps1",

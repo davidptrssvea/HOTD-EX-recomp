@@ -1,5 +1,13 @@
 # The House of the Dead EX Windows Local Builder
 
+## RecompLauncher Easy Setup
+
+Choose your extracted HOTD EX arcade dump in **Easy Setup**. Select disk0 containing elf/hodexRI.elf and fs, or its parent. First setup downloads build tools if needed.
+The desktop build and a private copy of the game stay in RecompLauncher's data folder.
+**Play** starts the game directly. Updates can rebuild from the retained copy.
+RecompLauncher can back up cabinet data and adjust volume, mute and off-screen reload.
+Keep the data folder if you move or reinstall the launcher. Standalone Setup still works separately.
+
 ## Support the project
 
 Enjoying The House of the Dead EX? If you'd like to help me keep testing controls and fine-tuning the minigames, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
