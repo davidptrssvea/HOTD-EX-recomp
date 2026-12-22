@@ -361,6 +361,93 @@ function Set-ArcadeHome($Window,$Artwork) {
             $page.FindName('BackgroundShot').Source=$image
         } catch {Write-Verbose $_.Exception.Message}
     }
+    # The optional launcher override is independent of the installed resources.
+    $shot=$page.FindName('BackgroundShot')
+    $dir=if($env:SVEA_ARTWORK){$env:SVEA_ARTWORK}else{Join-Path $env:LOCALAPPDATA 'Sveakungen Arcade\Artwork\hotdex'}
+    $backdrop=$window.FindName('Backdrop')
+    $original=$shot.Source
+    $oldBrush=if($backdrop){$backdrop.Background}
+    if($env:SVEA_HIDE_DEFAULTS -eq '1'){$original=$null;$oldBrush=$null}
+    $reload={
+        $shot.Source=$original
+        if($backdrop){$backdrop.Background=$oldBrush}
+        foreach($key in @('launcher','settings')){
+            $custom=Join-Path $dir ($key+'.png')
+            if(![IO.File]::Exists($custom)){continue}
+            try {
+                $bmp=[Windows.Media.Imaging.BitmapImage]::new()
+                $bmp.BeginInit()
+                $bmp.CreateOptions='IgnoreImageCache'
+                $bmp.CacheOption='OnLoad'
+                $bmp.UriSource=[Uri]::new($custom)
+                $bmp.EndInit()
+                $bmp.Freeze()
+                if($key -eq 'launcher'){$shot.Source=$bmp}
+                elseif($backdrop){
+                    $fill=[Windows.Media.ImageBrush]::new($bmp)
+                    $fill.Stretch='UniformToFill'
+                    $backdrop.Background=$fill
+                }
+            }catch{Write-Verbose $_.Exception.Message}
+        }
+    }.GetNewClosure()
+    & $reload
+    $artButton=[Windows.Controls.Button]::new()
+    $artButton.Content='Artwork'
+    $artButton.HorizontalAlignment='Right'
+    $artButton.VerticalAlignment='Top'
+    $artButton.Margin='0,14,16,0'
+    $artButton.Width=112
+    $artButton.Height=38
+    $artButton.Background='#ED151822'
+    $artButton.Foreground='White'
+    $artButton.BorderBrush='#687180'
+    $artButton.FontSize=15
+    $artMenu=[Windows.Controls.ContextMenu]::new()
+    $artMenu.PlacementTarget=$artButton
+    $artMenu.Placement='Bottom'
+    $artKeys=@('launcher')
+    if($backdrop){$artKeys+='settings'}
+    foreach($slot in $artKeys){
+        foreach($remove in @($false,$true)){
+            $item=[Windows.Controls.MenuItem]::new()
+            $item.Header=if($remove){"Reset $slot image"}else{"Choose $slot image..."}
+            $item.Add_Click({
+                try{
+                    $dest=Join-Path $dir ($slot+'.png')
+                    if($remove){
+                        if([IO.File]::Exists($dest)){[IO.File]::Delete($dest)}
+                    }else{
+                        $picker=[Microsoft.Win32.OpenFileDialog]::new()
+                        $picker.Filter='Pictures|*.png;*.jpg;*.jpeg;*.bmp'
+                        if(!$picker.ShowDialog($window)){return}
+                        $photo=[Windows.Media.Imaging.BitmapImage]::new()
+                        $photo.BeginInit()
+                        $photo.CacheOption='OnLoad'
+                        $photo.CreateOptions='IgnoreImageCache'
+                        $photo.UriSource=[Uri]::new($picker.FileName)
+                        $photo.EndInit()
+                        $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new()
+                        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($photo))
+                        [void][IO.Directory]::CreateDirectory($dir)
+                        $temp=$dest+'.'+[guid]::NewGuid().ToString('N')
+                        try{
+                            $fs=[IO.File]::Create($temp)
+                            try{$encoder.Save($fs)}finally{$fs.Dispose()}
+                            if([IO.File]::Exists($dest)){[IO.File]::Replace($temp,$dest,$temp+'.bak');[IO.File]::Delete($temp+'.bak')}
+                            else{[IO.File]::Move($temp,$dest)}
+                        }finally{if([IO.File]::Exists($temp)){[IO.File]::Delete($temp)}}
+                    }
+                    & $reload
+                }catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Artwork')}
+            }.GetNewClosure())
+            [void]$artMenu.Items.Add($item)
+        }
+    }
+    $artButton.ContextMenu=$artMenu
+    $artButton.Add_Click({$artMenu.IsOpen=$true}.GetNewClosure())
+    [void]$shot.Parent.Children.Add($artButton)
+
     # Keep the original controls, keyboard handlers and dynamic updater labels.
     $buttons=@($panel.Children | Where-Object {$_ -is [Windows.Controls.Button]})
     foreach($btn in $buttons){
