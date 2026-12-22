@@ -28,11 +28,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "32ed95ed713414aad6d14bc4f68c5d849c398c9855b07ecfe43aefd45f3ed0f3"
+      "sha256": "6441a108071b85793b88b97272df4b741c73164769f0798d881eebf62506975d"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "9ef9e8cd1025ac531ca5dc6b0a93da96083d1aa40e646ed02bd05405f12f94af"
+      "sha256": "9ea1ffb373c45c86700d783753c196015ec6c7bafffb5741c51e3639cd383634"
     },
     {
       "path": "Setup.cmd",
@@ -44,7 +44,7 @@
     },
     {
       "path": "setup.ps1",
-      "sha256": "80119d7b3536eab70a7ff5a6b863e0071b83e3d8b00c3f42cf41888363b9c72c"
+      "sha256": "27cad0e2e988ad56d36650c08879d9c234cc2b4d9d6071d4e581286b50ed48f3"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -1004,7 +1004,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "234ae2b3b86d5dfc75188ef3d76245a129a5938d9253547015f20627f12064b3"
+      "sha256": "b2c48bce16ea6b1e827b6913937a559c13ac5f4c27cc3e8d0e347bd213af9a11"
     },
     {
       "path": "tools/build_support.py",
@@ -1036,11 +1036,11 @@
     },
     {
       "path": "tools/setup_paths.ps1",
-      "sha256": "ad422185717077331d8c8bb7a101a12321d86069b05d9c5eb6f0e603bdf5bc07"
+      "sha256": "08876febefa1486b568295bfd93583ebb401d02becb50f744f4c453256d2e3f6"
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "56e106d24a68426fbc804c2fb7524c072bb97fd89a9069e3e98539607cd615e7"
+      "sha256": "e468a817460dde3cf342796bd1a71286fef26cad45fbea18cbe59c0863b41d62"
     },
     {
       "path": "tools/windows-launcher.cs",
@@ -1072,7 +1072,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "ef392da50b0f67f043f927862c620da75618063d1dbfb8534344c72a9408e2a1"
+      "sha256": "8c758e8fcc42e8c47d54ed599142b9f0e5fe3eaff6b5750b891e88b478c5d3d5"
     },
     {
       "path": "ui/hotd-update.ps1",

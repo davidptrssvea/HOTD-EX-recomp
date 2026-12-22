@@ -25,6 +25,35 @@ try {
  Assert ((Read-BuilderPathHistory EX).Count -eq 0) 'Relative history paths were accepted'
  'PASS defaults, spaces/Unicode, atomic overwrite, separate editions, corrupt/wrong-edition/relative history rejection'
 
+ . (Join-Path $PSScriptRoot '../tools/setup_support.ps1')
+ $standard=Get-BuilderStorage $install $false $false ''
+ Assert ($standard.Base -eq (Join-Path $sandbox 'HOTDEX-Builder')) 'Standard cache changed'
+ $local=Get-BuilderStorage $install $false $true ''
+ Assert ($local.Base -eq (Join-Path $install 'HOTDEX-Builder')) 'Portable tools escaped the game'
+ [IO.File]::WriteAllText((Join-Path $install 'portable.flag'),'1')
+ $stage=Join-Path $install '.hotd-update-abc1234567\install'
+ Assert ((Get-BuilderStorage $stage $true $false '').Base -eq $local.Base) 'Legacy portable update'
+ Save-BuilderStorage $local
+ Save-BuilderStorage (Get-BuilderStorage $install $false $true 'Shared')
+ $moved=Join-Path $sandbox 'Moved library\My game'
+ [void][IO.Directory]::CreateDirectory($moved)
+ foreach($file in $local.Record,(Join-Path $install 'portable.flag')){
+  [IO.File]::Copy($file,(Join-Path $moved (Split-Path $file -Leaf)))
+ }
+ $after=Get-BuilderStorage (Join-Path $moved '.hotd-update-0123456789\install') $true $false ''
+ Assert ($after.Base -eq (Join-Path $sandbox 'Moved library\HOTD4-Builder')) 'Shared update followed an old or temporary location'
+ $dialog=New-BuilderPathDialog EX $dump $moved
+ try {
+  Assert ($dialog.Portable.Checked -and $dialog.Shared.Checked -and $dialog.Status.Text.Contains($after.Base)) 'Setup did not restore Shared Portable'
+  $dialog.Shared.Checked=$false
+  Assert ($dialog.Status.Text.Contains((Join-Path $moved 'HOTDEX-Builder'))) 'Local preview is stale'
+ } finally {$dialog.Form.Dispose()}
+ [IO.File]::WriteAllText($after.Record,'..\untrusted')
+ $failed=$false
+ try {Get-BuilderStorage $moved $false $false ''} catch {$failed=$true}
+ Assert $failed 'Invalid cache selector was accepted'
+ 'PASS Standard, Portable, Shared Portable, relocation, updater staging and invalid choice rejection'
+
  # Exercise the actual WinForms controls and Browse event handlers. Only the
  # OS folder picker is substituted so this test can run unattended on CI.
  function Select-BuilderSetupFolder([string]$Description,[string]$SelectedPath){$dump}

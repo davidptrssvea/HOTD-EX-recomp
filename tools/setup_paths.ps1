@@ -46,7 +46,7 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
     $form=[Windows.Forms.Form]::new()
     $title=switch($Edition){Normal{'HOTD4'} Special{'HOTD4 Special'} EX{'HOTD EX'} Scarlet{'Scarlet Dawn'}}
     $form.Text="$title Setup - folders";$form.StartPosition='CenterScreen'
-    $form.ClientSize=[Drawing.Size]::new(690,343);$form.MinimumSize=[Drawing.Size]::new(658,382)
+    $form.ClientSize=[Drawing.Size]::new(690,394);$form.MinimumSize=[Drawing.Size]::new(658,433)
     $form.AutoScaleMode='Dpi';$form.Font=[Drawing.Font]::new('Segoe UI',10)
     $intro=[Windows.Forms.Label]::new();$intro.Text=">>>  $title   /   SETUP"
     $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#101114')
@@ -79,10 +79,10 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
         $button.Add_Click({$folder=& $browseFolder $description $text.Text;if($folder){$text.Text=$folder}}.GetNewClosure())
         $form.Controls.Add($button);$controls[$key+'Browse']=$button;$row++
     }
-    $status=[Windows.Forms.Label]::new();$status.SetBounds(18,271,450,48);$status.Anchor='Bottom,Left,Right'
+    $status=[Windows.Forms.Label]::new();$status.SetBounds(18,315,450,70);$status.Anchor='Bottom,Left,Right'
     $status.Text='Folders are remembered separately for each game after a successful install.'
     $form.Controls.Add($status);$controls.Status=$status
-    $ok=[Windows.Forms.Button]::new();$ok.Text='Continue';$ok.SetBounds(478,287,94,31);$ok.Anchor='Bottom,Right'
+    $ok=[Windows.Forms.Button]::new();$ok.Text='Continue';$ok.SetBounds(478,343,94,31);$ok.Anchor='Bottom,Right'
     $ok.Add_Click({
         try {
             $dump=$controls.DumpPath.Text.Trim();$install=$controls.InstallDir.Text.Trim()
@@ -93,7 +93,7 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
         } catch {$status.Text=$_.Exception.Message;$status.ForeColor=[Drawing.Color]::Salmon}
     }.GetNewClosure())
     $form.Controls.Add($ok);$form.AcceptButton=$ok;$controls.Continue=$ok
-    $cancel=[Windows.Forms.Button]::new();$cancel.Text='Cancel';$cancel.DialogResult='Cancel';$cancel.SetBounds(580,287,92,31);$cancel.Anchor='Bottom,Right'
+    $cancel=[Windows.Forms.Button]::new();$cancel.Text='Cancel';$cancel.DialogResult='Cancel';$cancel.SetBounds(580,343,92,31);$cancel.Anchor='Bottom,Right'
     $form.Controls.Add($cancel);$form.CancelButton=$cancel;$controls.Cancel=$cancel
     $portable=[Windows.Forms.CheckBox]::new()
     $portable.SetBounds(18,221,600,32)
@@ -102,18 +102,39 @@ function New-BuilderPathDialog([string]$Edition,[string]$DumpPath,[string]$Insta
     $portable.ForeColor=$accent
     $form.Controls.Add($portable)
     $controls.Portable=$portable
+    $share=[Windows.Forms.CheckBox]::new()
+    $share.Text='Shared Portable   /   Share tools with HOTD games in the parent folder'
+    $share.SetBounds(38,255,620,30)
+    $share.FlatStyle='Flat'
+    $form.Controls.Add($share)
+    $controls.Shared=$share
+    $refresh={
+        $share.Enabled=$portable.Checked
+        $status.ForeColor=$form.ForeColor
+        try {
+            $folder=[IO.DirectoryInfo]::new($controls.InstallDir.Text.Trim())
+            $base=if(!$portable.Checked){Join-Path $env:LOCALAPPDATA 'HOTDEX-Builder'}
+                  elseif($share.Checked){Join-Path $folder.Parent.FullName 'HOTD4-Builder'}
+                  else{Join-Path $folder.FullName 'HOTDEX-Builder'}
+            $status.Text="Build tools and logs: $base"
+        } catch {$status.Text='Choose an installation folder below the drive root.'}
+    }.GetNewClosure()
     $syncMode={
-        $locked=[IO.Directory]::Exists($controls.InstallDir.Text) -and [IO.File]::Exists([IO.Path]::Combine($controls.InstallDir.Text,'portable.flag'))
+        $path=$controls.InstallDir.Text.Trim()
+        $locked=[IO.File]::Exists([IO.Path]::Combine($path,'portable.flag'))
         $portable.Enabled=!$locked
         if($locked){$portable.Checked=$true}
+        $record=[IO.Path]::Combine($path,'HOTDEX-builder-mode.txt')
+        $share.Checked=$false
+        if($locked -and [IO.File]::Exists($record)){
+            try {$share.Checked=[IO.File]::ReadAllText($record).Trim() -eq 'Shared'} catch {}
+        }
+        & $refresh
     }.GetNewClosure()
     $controls.InstallDir.Add_TextChanged($syncMode)
+    $portable.Add_CheckedChanged($refresh)
+    $share.Add_CheckedChanged($refresh)
     & $syncMode
-    $portable.Add_CheckedChanged({
-        $status.ForeColor=$form.ForeColor
-        $status.Text=if($portable.Checked){'Move the entire folder to keep your data.'}else{'Choose a writable folder for the game.'}
-    }.GetNewClosure())
-    $status.Text='Choose a writable folder for the game.'
     foreach($btn in $ok,$cancel,$controls.DumpPathBrowse,$controls.InstallDirBrowse){
         $btn.FlatStyle='Flat'
         $btn.FlatAppearance.BorderSize=0
@@ -130,6 +151,6 @@ function Select-BuilderSetupPaths([string]$Edition,[string]$DefaultInstall,[stri
     $ui=New-BuilderPathDialog $Edition $last.DumpPath $install
     try {
         if($ui.Form.ShowDialog() -ne [Windows.Forms.DialogResult]::OK){return $null}
-        return @{DumpPath=$ui.DumpPath.Text.Trim();InstallDir=$ui.InstallDir.Text.Trim();Portable=$ui.Portable.Checked}
+        return @{DumpPath=$ui.DumpPath.Text.Trim();InstallDir=$ui.InstallDir.Text.Trim();Portable=$ui.Portable.Checked;BuilderMode=$(if($ui.Shared.Checked){'Shared'}else{'Portable'})}
     } finally {$ui.Form.Dispose()}
 }

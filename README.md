@@ -1,5 +1,17 @@
 # The House of the Dead EX Windows Local Builder
 
+## Windows portable build tools
+
+- **Standard** keeps the build tools and Setup logs in %LOCALAPPDATA%\HOTDEX-Builder.
+- **Portable installation** keeps them in HOTDEX-PC\HOTDEX-Builder by default.
+- **Shared Portable** uses HOTD4-Builder beside the game folder. HOTD4, Special and EX can reuse one toolchain when their installation folders have the same parent. Run one Setup or update at a time.
+
+Setup remembers the choice in the portable game folder. Updates resolve it relative to the current location. Move the shared folder with your games to reuse it on another drive. Only share tools between installations you trust.
+
+Existing portable installations without a saved choice use the cache inside the installation on the next build. To choose shared storage, run Setup with the original dump and select the existing installation folder. Changing location does not move or delete an old cache. Missing tools are downloaded on the next build. The cache is optional for playing.
+
+For unattended Setup use -Portable or -BuilderMode Shared. An explicit -ToolchainPath overrides the toolchain for that run only.
+
 ## RecompLauncher Easy Setup
 
 Choose your extracted HOTD EX arcade dump in **Easy Setup**. Select disk0 containing elf/hodexRI.elf and fs, or its parent. First setup downloads build tools if needed.
@@ -105,7 +117,7 @@ After a successful build you may delete the extracted builder (including its loc
 
 ## Troubleshooting
 
-- Full setup logs: `%LOCALAPPDATA%\HOTDEX-Builder\Logs`. Game launch log: `HOTDEX-PC\HOTDEX_Recomp\hotdex-last-run.log`. Share the error and relevant log when reporting a problem; do not upload your dump or generated game code.
+- Standard Setup logs: `%LOCALAPPDATA%\HOTDEX-Builder\Logs`. Game launch log: `HOTDEX-PC\HOTDEX_Recomp\hotdex-last-run.log`. Share the error and relevant log when reporting a problem; do not upload your dump or generated game code.
 - Retry Setup after a network failure. Valid cached downloads are reused; an HTML/error page or truncated archive is rejected by size/hash checks.
 - `Setup.cmd -RepairTools` preserves the previous MSYS2 cache and creates a fresh cache. It requires downloads. `-NoDownload` is available once all required tools and the verified Python wheel/module cache are present.
 - `Setup.cmd -DumpPath "D:\My dump" -ValidateOnly` verifies the source package and required dump files without building/installing. It still writes a diagnostic setup log.
@@ -134,4 +146,4 @@ Folder history is stored locally in `%LOCALAPPDATA%\HOTD-Setup\Normal.json`, `Sp
 
 Run **Setup.cmd**, select the extracted game dump and a writable destination, then check **Portable installation**. For unattended setup, pass `-Portable` with `-DumpPath` and `-InstallDir`. Keep the entire installation folder together, including `portable.flag` and `Local`. Start the installed launcher after moving the folder. The portable game library is separate from the Windows library. Use Locate again for games on other drives if their drive letters change.
 
-Setup may use temporary files, logs and build tools on the host computer.
+Windows may still use temporary files on the host. See [Windows portable build tools](#windows-portable-build-tools) for cache and log locations.

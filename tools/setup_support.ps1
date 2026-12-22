@@ -60,14 +60,65 @@ function Test-BuilderWritable {
     finally{if([IO.File]::Exists($probe)){[IO.File]::Delete($probe)}}
 }
 
+# Resolve from the permanent installation even when an older updater only
+# supplies the temporary .hotd-update-XXXXXXXXXX\install staging path.
+function Get-BuilderStorage([string]$Output,[bool]$Staging,[bool]$Portable,[string]$Mode) {
+    $location=[IO.DirectoryInfo]::new($Output)
+    if($Staging -and $location.Name -eq 'install' -and $location.Parent.Name -match '^\.hotd-update-[0-9a-f]{10}$'){
+        $location=$location.Parent.Parent
+    }
+    $folder=$location.FullName
+    $record=Join-Path $folder 'HOTDEX-builder-mode.txt'
+    $portable=$Portable -or $Mode -eq 'Shared' -or $Mode -eq 'Portable' -or [IO.File]::Exists((Join-Path $folder 'portable.flag'))
+    if(!$Mode -and $portable -and [IO.File]::Exists($record)){
+        $Mode=[IO.File]::ReadAllText($record).Trim()
+        if($Mode -notin 'Portable','Shared'){throw "Invalid builder location in $record. Choose a location in Setup again."}
+    }
+    if(!$Mode){$Mode=if($portable){'Portable'}else{'Standard'}}
+    switch($Mode){
+        Standard {$base=Join-Path $env:LOCALAPPDATA 'HOTDEX-Builder'}
+        Portable {$base=Join-Path $folder 'HOTDEX-Builder'}
+        Shared {
+            if(!$location.Parent){throw 'Shared tools require a game folder below the drive root.'}
+            $base=Join-Path $location.Parent.FullName 'HOTD4-Builder'
+            if($base -eq $folder.TrimEnd('\')){throw 'Choose a game folder separate from HOTD4-Builder.'}
+        }
+        default {throw 'Unknown builder location.'}
+    }
+    return @{Mode=$Mode;Record=$record;Base=$base;Toolchain=(Join-Path $base 'msys64')}
+}
+
+function Save-BuilderStorage($Storage) {
+    if($Storage.Mode -eq 'Standard'){return}
+    $temp=$Storage.Record+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+    try {
+        [IO.File]::WriteAllText($temp,$Storage.Mode)
+        if([IO.File]::Exists($Storage.Record)){[IO.File]::Replace($temp,$Storage.Record,[NullString]::Value)}
+        else{[IO.File]::Move($temp,$Storage.Record)}
+    } finally {if([IO.File]::Exists($temp)){[IO.File]::Delete($temp)}}
+}
+
 function Test-BuilderPreflight {
-    param([string]$Root,[string]$Dump,[string]$Output,[string]$Toolchain,[switch]$ReuseCopy)
+    param([string]$Root,[string]$Dump,[string]$Output,[string]$Toolchain,[switch]$ReuseCopy,[switch]$PortableCache)
     if($PSVersionTable.PSVersion -lt [version]'5.1' -or ![Environment]::Is64BitProcess){throw 'Use 64-bit Windows PowerShell 5.1 on Windows 10/11 x64. Start Setup.cmd rather than a 32-bit PowerShell host.'}
     $compiler=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if(![IO.File]::Exists($compiler)){throw "The Windows .NET Framework 4.x C# compiler is missing: $compiler. Repair/install .NET Framework before running Setup."}
     $outputFull=[IO.Path]::GetFullPath($Output).TrimEnd('\','/')
     $toolsFull=[IO.Path]::GetFullPath($Toolchain).TrimEnd('\','/')
-    foreach($protected in @($Root,$Dump,$outputFull)){
+    $protectedPaths=@($Root,$Dump,$outputFull)
+    if($PortableCache){
+        # Allow only the fixed cache directories. The dump and builder sources
+        # stay protected even for the default output under the extracted ZIP.
+        $base=Split-Path $toolsFull -Parent
+        foreach($dir in $base,$toolsFull){
+            if([IO.Directory]::Exists($dir) -and ([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint)){
+                throw "Choose a portable cache without linked folders: $dir"
+            }
+        }
+        $protectedPaths=@($Dump,(Join-Path $Root 'source'),(Join-Path $Root 'tools'),(Join-Path $Root 'ui'))
+        if($toolsFull -ne (Join-Path $outputFull 'HOTDEX-Builder\msys64')){$protectedPaths+=$outputFull}
+    }
+    foreach($protected in $protectedPaths){
         $p=[IO.Path]::GetFullPath($protected).TrimEnd('\','/')
         if($p.Equals($toolsFull,[StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith($toolsFull+'\',[StringComparison]::OrdinalIgnoreCase) -or $toolsFull.StartsWith($p+'\',[StringComparison]::OrdinalIgnoreCase)){
             throw 'The MSYS2 cache must be separate from your dump, builder and installation root.'

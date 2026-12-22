@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$Portable,[switch]$StageUpdate,[switch]$RecompPrepare)
+param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$RepairTools,[switch]$Portable,[ValidateSet('Portable','Shared')][string]$BuilderMode,[switch]$StageUpdate,[switch]$RecompPrepare)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -9,13 +9,6 @@ function Get-Sha256([string]$Path) {
 }
 $setupPhase='Package and dump validation'
 $setupLocks=@();$setupLog=$null;$transcribing=$false
-try {
-    $logDir=Join-Path $env:LOCALAPPDATA 'HOTDEX-Builder\Logs'
-    [void][IO.Directory]::CreateDirectory($logDir)
-    $setupLog=Join-Path $logDir ('Setup-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)+'.log')
-    Start-Transcript -LiteralPath $setupLog -Force | Out-Null;$transcribing=$true
-    Write-Host "Setup log: $setupLog"
-} catch { Write-Host "Setup logging could not start: $($_.Exception.Message)" }
 try {
     $manifest=Get-Content -LiteralPath "$PSScriptRoot\package-manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach($file in $manifest.files){
@@ -42,6 +35,7 @@ try {
         $paths=Select-BuilderSetupPaths 'EX' (Join-Path $PSScriptRoot 'HOTDEX-PC') $InstallDir
         if(!$paths){Write-Host 'Setup cancelled.';exit 0}
         $DumpPath=$paths.DumpPath;$InstallDir=$paths.InstallDir;$Portable=$Portable -or $paths.Portable
+        if(!$BuilderMode -and $paths.Portable){$BuilderMode=$paths.BuilderMode}
     }
     $spec=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'tools/dump-files.json') | ConvertFrom-Json
     $DumpPath=(Resolve-Path -LiteralPath $DumpPath).Path
@@ -64,15 +58,27 @@ try {
     Write-Host 'Verified: The House of the Dead EX (hodexRI.elf and both sound libraries).'
     if($ValidateOnly){Write-Host 'Package and dump validation passed. Nothing was installed.';exit 0}
     if(!$InstallDir){$InstallDir=Join-Path $PSScriptRoot 'HOTDEX-PC'}
-    if(!$ToolchainPath){$ToolchainPath=Join-Path $env:LOCALAPPDATA 'HOTDEX-Builder\msys64'}
-    $ToolchainPath=[IO.Path]::GetFullPath($ToolchainPath)
     $InstallDir=[IO.Path]::GetFullPath($InstallDir)
+    $storage=Get-BuilderStorage $InstallDir ($StageUpdate -and !$RecompPrepare) $Portable $BuilderMode
+    $Portable=$storage.Mode -ne 'Standard'
+    $usePortableCache=$Portable -and !$ToolchainPath
+    if(!$ToolchainPath){$ToolchainPath=$storage.Toolchain}
+    $ToolchainPath=[IO.Path]::GetFullPath($ToolchainPath)
     Set-BuilderPhase '2/6 Host, paths and writable folders'
-    Test-BuilderPreflight $PSScriptRoot $dump $InstallDir $ToolchainPath -ReuseCopy:($RecompPrepare -and $StageUpdate)
+    Test-BuilderPreflight $PSScriptRoot $dump $InstallDir $ToolchainPath -ReuseCopy:($RecompPrepare -and $StageUpdate) -PortableCache:$usePortableCache
+    try {
+        $logDir=Join-Path $storage.Base 'Logs'
+        [void][IO.Directory]::CreateDirectory($logDir)
+        $setupLog=Join-Path $logDir ('Setup-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)+'.log')
+        Start-Transcript -LiteralPath $setupLog -Force | Out-Null;$transcribing=$true
+        Write-Host "Setup log: $setupLog"
+    } catch { Write-Host "Setup logging could not start: $($_.Exception.Message)" }
+    Write-Host "Build tools ($($storage.Mode)): $ToolchainPath"
     if($RepairTools -and $NoDownload){throw '-RepairTools needs downloads. Run without -NoDownload.'}
     $parent=Split-Path $ToolchainPath -Parent
     $setupLocks+=Enter-BuilderLock (Join-Path $PSScriptRoot '.hotdex-setup.lock')
-    $setupLocks+=Enter-BuilderLock (Join-Path $parent ('.hotdex-'+(Split-Path $ToolchainPath -Leaf)+'.lock'))
+    $cachePrefix=if($storage.Mode -eq 'Shared'){'.hotd4-'}else{'.hotdex-'}
+    $setupLocks+=Enter-BuilderLock (Join-Path $parent ($cachePrefix+(Split-Path $ToolchainPath -Leaf)+'.lock'))
     $setupLocks+=Enter-BuilderLock (Join-Path $InstallDir '.hotdex-setup.lock')
     foreach($key in @('PYTHONHOME','PYTHONPATH','CC','CXX','CFLAGS','CXXFLAGS','LDFLAGS','LIBRARY_PATH','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','CMAKE_TOOLCHAIN_FILE','CMAKE_PREFIX_PATH')){
         [Environment]::SetEnvironmentVariable($key,$null,'Process')
@@ -157,6 +163,7 @@ try {
     }
     if($StageUpdate){$buildArgs += '--stage-update'}
     Invoke-Checked $python $buildArgs
+    if(!$StageUpdate -or $RecompPrepare){Save-BuilderStorage $storage}
     if($RecompPrepare){
         [IO.File]::WriteAllText((Join-Path $InstallDir 'portable.flag'),'1')
         return

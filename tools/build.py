@@ -44,6 +44,8 @@ def main():
     if a.validate_only:return
     out=Path(a.output).resolve();tool=Path(a.toolchain).resolve();bin=tool/'mingw64/bin'
     for protected in (dump,ROOT/'source',ROOT/'tools',ROOT/'ui',tool):
+        if protected == tool == out / 'HOTDEX-Builder' / 'msys64' and protected != dump:
+            continue
         if a.stage_update and protected == dump == out / 'disk0':
             continue
         if out==protected or out in protected.parents or protected in out.parents:raise ValueError('Choose separate dump, builder, tools and installation folders.')
