@@ -32,7 +32,7 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "bb66aabc4c128651f8b47389bd1453638abba91efc15e95ca94335734195aa1a"
+      "sha256": "6cf2139d6ea08d91c4964751d276718f644092201402a8590c88976c9b73909a"
     },
     {
       "path": "Setup.cmd",
@@ -392,7 +392,7 @@
     },
     {
       "path": "source/lindberghrecomp/pcrecomp/tools/lift/lift32_cpu.py",
-      "sha256": "87329474c19b0693fba3b1469479bbf830b484fa898716b94d142d5a8545c61c"
+      "sha256": "802d5b7af03c108e4598f9c81df3c16a327298c1c0e5e98f9f4774cee3c886e8"
     },
     {
       "path": "source/lindberghrecomp/pcrecomp/tools/lift/recover.py",
@@ -1072,7 +1072,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "b74fb76b23a4ef35e59caabc14e67b8d1bceec74cfec258cc32fcc609edcb1ab"
+      "sha256": "293519be293caa0887518ef11fdc219b6dd10f52be8f492a4ea8575dbfc12027"
     },
     {
       "path": "ui/hotd-update.ps1",

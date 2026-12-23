@@ -1358,6 +1358,40 @@ class Lifter:
             "jecxz":"(c->ecx == 0)","jcxz":"(R16(c->ecx) == 0)",
         }.get(m)
 
+    def prescaled_switch(self, seen, ins, insn_addrs):
+        """Recognize a bounded table indexed by a byte offset, not a SIB scale.
+
+        HOTD EX's audience initializer copies the checked index, shifts it
+        left twice and loads the destination through [offset + table].
+        Keep ordinary register jumps on the original dispatch path.
+        """
+        if len(seen) < 5:
+            return ()
+        cmp_, guard, copy, shift, load = seen[-5:]
+        if (cmp_.mnemonic, guard.mnemonic, copy.mnemonic, shift.mnemonic,
+                load.mnemonic) != ("cmp", "ja", "mov", "shl", "mov"):
+            return ()
+        idx, limit = cmp_.operands
+        dst, src = copy.operands
+        shifted, bits = shift.operands
+        target, slot = load.operands
+        if not (idx.type == src.type == dst.type == shifted.type == target.type == X86_OP_REG
+                and all(o.size == 4 for o in (idx, src, dst, shifted, target))
+                and idx.reg == src.reg and dst.reg == shifted.reg
+                and limit.type == bits.type == X86_OP_IMM and bits.imm == 2
+                and 0 <= limit.imm <= 4096
+                and target.reg == ins.operands[0].reg
+                and slot.type == X86_OP_MEM and slot.mem.base == dst.reg
+                and not slot.mem.index and not slot.mem.segment):
+            return ()
+        table = slot.mem.disp & 0xffffffff
+        if not self.in_image(table) or not self.in_image(table + 4 * limit.imm + 3):
+            return ()
+        targets = self.resolve_slots(table, 0, limit.imm + 1)
+        if len(targets) != limit.imm + 1 or not all(t in insn_addrs for t in targets):
+            return ()
+        return targets
+
     def lift_function(self, code, start):
         # Per function, not per Lifter. Two lifted functions can cover the same
         # `jmp [table]` - carving by descent produces overlapping extents - and
@@ -1404,6 +1438,10 @@ class Lifter:
             # the register: `mov edx, [eax*4 + table]` then `jmp edx`. Same
             # table, one instruction later.
             if ins.mnemonic == "jmp" and ins.operands and ins.operands[0].type == X86_OP_REG:
+                local = self.prescaled_switch(seen, ins, insn_addrs)
+                if local:
+                    self.jumptables[ins.address] = local
+                    labels.update(local)
                 # the last write to the jump register: the compiler schedules
                 # the table load well before the jump
                 for back in reversed(seen[-40:]):

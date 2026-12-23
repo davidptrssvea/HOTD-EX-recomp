@@ -1,9 +1,7 @@
-# HOTDEX v1.1.17
+# HOTD EX v1.1.18
 
-The launcher and settings now share a centered, regular window. You can bring other apps in front of it. Your in-game display mode stays independent.
+Fixes a crash in **ZomB'z Light up Rock Duo** after the "Use Only Controller" screen. The local builder now handles the game's jump table when it loads the audience textures. This addresses exit code 49 and the missing function at `0x08287ba1` reported in [issue #2](https://github.com/davidptrssvea/HOTD-EX-recomp/issues/2).
 
-Use **Artwork** on the home screen to change the launcher background. You can also choose and reset a separate settings image. Restoring the default artwork keeps your gameplay settings.
-
-Update from the launcher or extract the Local Builder ZIP and run **Setup.cmd**.
+Use the in-launcher updater or extract the new Local Builder ZIP and run **Setup.cmd** against your existing installation. Let the rebuild finish before playing.
 
 Game files are not included.
