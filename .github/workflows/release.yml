@@ -48,6 +48,10 @@ jobs:
             echo "No source tag for $tag yet."
             exit 0
           fi
+          if [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_SHA" != "$(git rev-parse "refs/tags/$tag^{commit}")" ]; then
+            echo "Waiting for a new release tag."
+            exit 0
+          fi
           git checkout --detach "refs/tags/$tag^{commit}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Build and verify the source-only release
@@ -67,6 +71,9 @@ jobs:
             exit 0
           fi
           name="HOTDEX-Local-Builder-$RELEASE_TAG.zip"
-          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$name" "$RUNNER_TEMP/$name.sha256" \
+          plain="$RUNNER_TEMP/No-Artwork-$name"
+          python3 .github/no-artwork/no_artwork.py "$RUNNER_TEMP/$name"
+          (cd "$RUNNER_TEMP" && sha256sum "No-Artwork-$name" > "No-Artwork-$name.sha256")
+          gh release create "$RELEASE_TAG" "$plain" "$plain.sha256" "$RUNNER_TEMP/$name" "$RUNNER_TEMP/$name.sha256" \
             --verify-tag --draft --title "HOTD EX Local Builder $RELEASE_TAG" --notes-file RELEASE-NOTES.md
           gh release edit "$RELEASE_TAG" --draft=false --latest
