@@ -28,6 +28,10 @@ jobs:
         shell: powershell
         run: ./.release/test_setup_paths.ps1
   publish:
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     needs: windows-checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -59,6 +63,22 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: python3 .release/package.py "$RELEASE_TAG" "$RUNNER_TEMP"
+      - name: Build alternate edition and collect both packages
+        if: steps.version.outputs.tag != ''
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          name="HOTDEX-Local-Builder-$RELEASE_TAG.zip"
+          python3 .github/no-artwork/no_artwork.py "$RUNNER_TEMP/$name"
+          (cd "$RUNNER_TEMP" && sha256sum "No-Artwork-$name" > "No-Artwork-$name.sha256")
+          mkdir verified
+          cp "$RUNNER_TEMP/"*Local-Builder-*.zip{,.sha256} verified/
+      - name: Attest the release files
+        if: steps.version.outputs.tag != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'verified/*'
+          create-storage-record: false
       - name: Publish the verified package
         if: steps.version.outputs.tag != ''
         env:
@@ -72,8 +92,6 @@ jobs:
           fi
           name="HOTDEX-Local-Builder-$RELEASE_TAG.zip"
           plain="$RUNNER_TEMP/No-Artwork-$name"
-          python3 .github/no-artwork/no_artwork.py "$RUNNER_TEMP/$name"
-          (cd "$RUNNER_TEMP" && sha256sum "No-Artwork-$name" > "No-Artwork-$name.sha256")
           gh release create "$RELEASE_TAG" "$plain" "$plain.sha256" "$RUNNER_TEMP/$name" "$RUNNER_TEMP/$name.sha256" \
             --verify-tag --draft --title "HOTD EX Local Builder $RELEASE_TAG" --notes-file RELEASE-NOTES.md
           gh release edit "$RELEASE_TAG" --draft=false --latest
