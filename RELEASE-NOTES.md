@@ -1,7 +1,12 @@
-# HOTD EX v1.1.18
+# HOTD EX v1.1.19 for Windows
 
-Fixes a crash in **ZomB'z Light up Rock Duo** after the "Use Only Controller" screen. The local builder now handles the game's jump table when it loads the audience textures. This addresses exit code 49 and the missing function at `0x08287ba1` reported in [issue #2](https://github.com/davidptrssvea/HOTD-EX-recomp/issues/2).
+Setup now works in folders with square brackets, including paths such as `Arcade [Games]`. This fixes two installation failures in both Standard and No-Artwork.
 
-Use the in-launcher updater or extract the new Local Builder ZIP and run **Setup.cmd** against your existing installation. Let the rebuild finish before playing.
+- Windows PowerShell can download and verify the build tools in these folders.
+- CMake can find the compiler and game target during step 5 of 6. This fixes `ninja: error: unknown target 'hotdex'`. Setup uses temporary paths and leaves your original folders in place.
 
-Game files are not included.
+## How to retry
+
+In Sveakungen Arcade, choose **Download & run setup** again. For a standalone installation, extract the new Local Builder ZIP into a fresh folder and run **Setup.cmd**. Select your original game files, the same destination and the same tool storage option. You can keep the brackets.
+
+Working installations do not need a rebuild for this fix. The game and controls are unchanged. No game files are included.

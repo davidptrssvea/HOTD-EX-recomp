@@ -32,7 +32,12 @@ function Get-VerifiedBuilderArchive {
         if($attempt -eq 2){$url+='?hotdex_retry='+[Guid]::NewGuid().ToString('N')}
         try{
             Write-Host "Downloading build tools (attempt $($attempt+1)/3): $url"
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $partial -TimeoutSec 120 -Headers @{'Cache-Control'='no-cache'}
+            # Windows PowerShell 5.1 expands brackets in -OutFile as wildcards.
+            # Enter the literal directory and pass only the fixed archive filename.
+            Push-Location -LiteralPath ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($partial))) -ErrorAction Stop
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ([IO.Path]::GetFileName($partial)) -TimeoutSec 120 -Headers @{'Cache-Control'='no-cache'} -ErrorAction Stop
+            } finally { Pop-Location }
             $size=([IO.FileInfo]$partial).Length;$hash=Get-Sha256 $partial
             $details="Received $size bytes; SHA-256 $hash; URL $url."
             if($size -ne $ExpectedSize -or $hash -ne $ExpectedHash){throw $details}

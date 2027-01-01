@@ -1,9 +1,51 @@
 """Progress and resource limits shared by the two local Windows builders."""
 import ctypes
+from contextlib import ExitStack, contextmanager
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import time
+
+
+def _cmake_view(target, alias, stack):
+    # CMake globs both games/* and its own compiler detection modules.
+    # Use a private, short name for each affected tree, never rename it.
+    if not any(c in str(target) for c in '[]'):
+        return target
+    try:
+        import _winapi
+        _winapi.CreateJunction(os.fspath(target).replace('/', '\\'),
+                               os.fspath(alias).replace('/', '\\'))
+    except (ImportError, AttributeError, OSError):
+        # Network shares and some volumes cannot be junction targets.
+        if os.path.lexists(alias):
+            raise
+        print('Copying a temporary CMake input tree:', target, flush=True)
+        shutil.copytree(target, alias)
+    else:
+        stack.callback(alias.rmdir)  # unlink the junction without following it
+    return alias
+
+
+@contextmanager
+def cmake_paths(root, prefix):
+    if not any(c in str(p) for p in (root, prefix) for c in '[]'):
+        yield root / 'source', root, prefix
+        return
+    print('Using temporary CMake paths for folders with square brackets.', flush=True)
+    for folder in (tempfile.gettempdir(), os.getenv('LOCALAPPDATA'), os.getenv('TMP')):
+        if folder and Path(folder).is_absolute() and not any(c in folder for c in '[];'):
+            break
+    else:
+        raise ValueError('Set TEMP to a writable folder without square brackets or semicolons.')
+    with tempfile.TemporaryDirectory(prefix='hotdex-', dir=folder) as temp:
+        work = Path(temp)
+        with ExitStack() as stack:
+            src = _cmake_view(root / 'source', work / 'src', stack)
+            tools = _cmake_view(prefix, work / 'tools', stack)
+            yield src, work, tools
 
 
 def available_memory():

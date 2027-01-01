@@ -1,7 +1,7 @@
 """Generate and build HOTD EX locally from the user's verified arcade files."""
 import argparse,hashlib,json,os,re,shutil,subprocess,sys,tempfile,time
 from pathlib import Path
-from build_support import run,build_jobs
+from build_support import run, build_jobs, cmake_paths
 ROOT=Path(__file__).resolve().parents[1]
 SPEC=json.loads((ROOT/'tools/dump-files.json').read_text())
 
@@ -93,40 +93,42 @@ def main():
                 text,n=re.subn(r'static void th_'+name+r'\(CPU \*c\)\n\{.*?\n\}',lambda _:body,text,count=1,flags=re.S)
                 if n!=1:raise ValueError('Operator GL wrapper changed: '+name)
             opthunk.write_text(text);opmarker.write_text(op_signature)
-    build=ROOT/'build'
-    run([bin/'cmake.exe','-S',source,'-B',build,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DLINDBERGH_GAMES='+('hotdex;hotdextest' if have_operator else 'hotdex'),'-DLINDBERGH_OPENXR=OFF','-DLINDBERGH_RENDERER=OPENGL','-DCMAKE_C_COMPILER='+str(bin/'gcc.exe'),'-DCMAKE_MAKE_PROGRAM='+str(bin/'ninja.exe'),'-DCMAKE_PREFIX_PATH='+str(bin.parent)])
-    run([bin/'cmake.exe','--build',build,'--target',*(['hotdex','hotdextest'] if have_operator else ['hotdex']),'--parallel',jobs])
-    executable=build/'hotdex.exe';pending=[executable]+([build/'hotdextest.exe'] if have_operator else []);dlls={};seen=set();system=Path(os.environ['SystemRoot'])/'System32'
-    # Current MSYS2 can resolve SDL2 through sdl2-compat. SDL2.dll loads
-    # SDL3.dll dynamically, so it is absent from its PE import table.
-    if b'SDL3.dll' in (bin/'SDL2.dll').read_bytes():
-        sdl3=bin/'SDL3.dll'
-        if not sdl3.is_file():raise ValueError('SDL2 compatibility runtime needs SDL3.dll. Rerun Setup to repair the build tools.')
-        dlls['SDL3.dll']=sdl3;pending.append(sdl3)
-    while pending:
-        text=subprocess.check_output([str(bin/'objdump.exe'),'-p',str(pending.pop())],text=True,errors='replace')
-        for name in re.findall(r'DLL Name:\s*(\S+)',text):
-            if name.lower() in seen:continue
-            seen.add(name.lower());file=bin/name
-            if file.is_file():dlls[name]=file;pending.append(file)
-            elif not (system/name).is_file() and not name.lower().startswith(('api-ms-','ext-ms-')):raise ValueError('Unresolved runtime dependency: '+name)
-    out.mkdir(parents=True,exist_ok=True);app=out/'HOTDEX_Recomp';app.mkdir(exist_ok=True)
-    localdump=out/'disk0'
-    if not a.stage_update:
-        print('Copying your arcade data into the installation (the source remains unchanged)...',flush=True)
-        shutil.copytree(dump/'fs',localdump/'fs',dirs_exist_ok=True)
-        for name in SPEC['files']:atomic_copy(dump/name,localdump/name)
-        if have_operator:atomic_copy(operator,localdump/'elf/hodextestR.elf')
-        # Seed a private cabinet save once; an update never overwrites it.
-        if not (app/'lindbergh_nvram.bin').exists() and (dump/'elf/lindbergh_nvram.bin').is_file():shutil.copy2(dump/'elf/lindbergh_nvram.bin',app/'lindbergh_nvram.bin')
-    for name,file in dlls.items():atomic_copy(file,app/name)
-    atomic_copy(executable,app/'hotdex-desktop.exe');run([bin/'strip.exe',app/'hotdex-desktop.exe'])
-    if have_operator:
-        atomic_copy(build/'hotdextest.exe',app/'hotdex-testmenu.exe');run([bin/'strip.exe',app/'hotdex-testmenu.exe'])
-        run([Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',ROOT/'tools/operator-font.ps1','-OutputDir',app/'operator-assets'])
-        for name in ('SEGA_KakuGothic-DB-Roman_12.tga','SEGA_KakuGothic-DB-Roman_12.abc','logo.tga'):
-            for folder in (operator.parent,dump.parent/'[SYS]/usr/lib/boot',dump/'usr/lib/boot'):
-                if not a.stage_update and (folder/name).is_file():atomic_copy(folder/name,localdump/'elf'/name);break
+    with cmake_paths(ROOT, bin.parent) as (cmake_source, work, prefix):
+        compiler_bin = prefix / 'bin'
+        build=work/'build'
+        run([compiler_bin/'cmake.exe','-S',cmake_source,'-B',build,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DLINDBERGH_GAMES='+('hotdex;hotdextest' if have_operator else 'hotdex'),'-DLINDBERGH_OPENXR=OFF','-DLINDBERGH_RENDERER=OPENGL','-DCMAKE_C_COMPILER='+str(compiler_bin/'gcc.exe'),'-DCMAKE_MAKE_PROGRAM='+str(compiler_bin/'ninja.exe'),'-DCMAKE_PREFIX_PATH='+str(prefix)])
+        run([compiler_bin/'cmake.exe','--build',build,'--target',*(['hotdex','hotdextest'] if have_operator else ['hotdex']),'--parallel',jobs])
+        executable=build/'hotdex.exe';pending=[executable]+([build/'hotdextest.exe'] if have_operator else []);dlls={};seen=set();system=Path(os.environ['SystemRoot'])/'System32'
+        # Current MSYS2 can resolve SDL2 through sdl2-compat. SDL2.dll loads
+        # SDL3.dll dynamically, so it is absent from its PE import table.
+        if b'SDL3.dll' in (bin/'SDL2.dll').read_bytes():
+            sdl3=bin/'SDL3.dll'
+            if not sdl3.is_file():raise ValueError('SDL2 compatibility runtime needs SDL3.dll. Rerun Setup to repair the build tools.')
+            dlls['SDL3.dll']=sdl3;pending.append(sdl3)
+        while pending:
+            text=subprocess.check_output([str(bin/'objdump.exe'),'-p',str(pending.pop())],text=True,errors='replace')
+            for name in re.findall(r'DLL Name:\s*(\S+)',text):
+                if name.lower() in seen:continue
+                seen.add(name.lower());file=bin/name
+                if file.is_file():dlls[name]=file;pending.append(file)
+                elif not (system/name).is_file() and not name.lower().startswith(('api-ms-','ext-ms-')):raise ValueError('Unresolved runtime dependency: '+name)
+        out.mkdir(parents=True,exist_ok=True);app=out/'HOTDEX_Recomp';app.mkdir(exist_ok=True)
+        localdump=out/'disk0'
+        if not a.stage_update:
+            print('Copying your arcade data into the installation (the source remains unchanged)...',flush=True)
+            shutil.copytree(dump/'fs',localdump/'fs',dirs_exist_ok=True)
+            for name in SPEC['files']:atomic_copy(dump/name,localdump/name)
+            if have_operator:atomic_copy(operator,localdump/'elf/hodextestR.elf')
+            # Seed a private cabinet save once; an update never overwrites it.
+            if not (app/'lindbergh_nvram.bin').exists() and (dump/'elf/lindbergh_nvram.bin').is_file():shutil.copy2(dump/'elf/lindbergh_nvram.bin',app/'lindbergh_nvram.bin')
+        for name,file in dlls.items():atomic_copy(file,app/name)
+        atomic_copy(executable,app/'hotdex-desktop.exe');run([bin/'strip.exe',app/'hotdex-desktop.exe'])
+        if have_operator:
+            atomic_copy(build/'hotdextest.exe',app/'hotdex-testmenu.exe');run([bin/'strip.exe',app/'hotdex-testmenu.exe'])
+            run([Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',ROOT/'tools/operator-font.ps1','-OutputDir',app/'operator-assets'])
+            for name in ('SEGA_KakuGothic-DB-Roman_12.tga','SEGA_KakuGothic-DB-Roman_12.abc','logo.tga'):
+                for folder in (operator.parent,dump.parent/'[SYS]/usr/lib/boot',dump/'usr/lib/boot'):
+                    if not a.stage_update and (folder/name).is_file():atomic_copy(folder/name,localdump/'elf'/name);break
     for file in (ROOT/'ui').rglob('*'):
         if not file.is_file():continue
         if file.name=='lindbergh.ini' and (app/file.name).exists():continue
